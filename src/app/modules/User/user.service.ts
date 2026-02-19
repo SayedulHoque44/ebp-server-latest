@@ -104,10 +104,10 @@ const loginUser = async (payload: TLoginuser) => {
     // device not found -> new device
     if (!sameDevice) {
       // only 2 device login permission
-      if (allDevices.length >= 4) {
+      if (allDevices.length >= 3) {
         throw new AppError(
           httpStatus.BAD_REQUEST,
-          "আপনি সর্বোচ্চ ২ টি ডিভাইসে লগ-ইন করতে পারবেন❌",
+          "আপনি সর্বোচ্চ 1 টি ডিভাইসে লগ-ইন করতে পারবেন❌",
         );
       }
       // update new device info
@@ -170,219 +170,116 @@ const loginUser = async (payload: TLoginuser) => {
 // getMe from DB
 const getMeFromDB = async (deviceInfo: string, phone: string) => {
   const user = await userModel.findOne({
-    phone: phone,
-    deviceLogin: {
-      $elemMatch: {
-        deviceInfo: deviceInfo,
-      },
-    },
+    phone,
+    deviceLogin: { $elemMatch: { deviceInfo } },
     isDeleted: false,
   });
   if (!user) {
     throw new AppError(httpStatus.UNAUTHORIZED, "user not found!");
   }
-  if ((user as any).status === "Block") {
+  if (user.status === "Block") {
     throw new AppError(httpStatus.UNAUTHORIZED, "You Have Been Blocked!");
   }
 
-  if (user.role !== "Admin" && user.status !== "Passed") {
-    // Its a Student & not passed -> update user disable to active or disabled to active based on course
-    const onGoingCoureTime = [];
-    const userId = user._id.toString();
-    const manipulateCourseTimesAndGetAllCourseByUserId =
-      await coursesTimeService.getAllCourseTimeFromDbByUserId(userId);
-
-    // all times
-    if (manipulateCourseTimesAndGetAllCourseByUserId.length > 0) {
-      const isAnyOngoingCourseTime =
-        manipulateCourseTimesAndGetAllCourseByUserId.find(
-          courseTimeEle => courseTimeEle.status === "ONGOING",
-        );
-
-      // if there onGoin course started
-      // console.log(isAnyOngoingCourseTime);
-      if (isAnyOngoingCourseTime) {
-        onGoingCoureTime.push(isAnyOngoingCourseTime);
-        // is user not active
-        if (user.status !== "Block" && user.status === "Disabled") {
-          // update user to active
-          const updateUserToActive = await userModel.findByIdAndUpdate(
-            user._id,
-            {
-              status: "Active",
-            },
-            { new: true },
-          );
-          if (!updateUserToActive) {
-            throw new AppError(
-              httpStatus.BAD_REQUEST,
-              "Faild to upldate user status",
-            );
-          }
-        }
-      } else {
-        // check is user active though there no ongoing course
-        if (user.status !== "Block" && user.status === "Active") {
-          // update user to Disabled
-          const updateUserToActive = await userModel.findByIdAndUpdate(
-            user._id,
-            {
-              status: "Disabled",
-            },
-            { new: true },
-          );
-          if (!updateUserToActive) {
-            throw new AppError(
-              httpStatus.BAD_REQUEST,
-              "Faild to upldate user status",
-            );
-          }
-        }
-      }
-    } else {
-      // there not any courseTime
-      if (user.status !== "Block" && user.status === "Active") {
-        // update user to Disabled
-        const updateUserToActive = await userModel.findByIdAndUpdate(
-          user._id,
-          {
-            status: "Disabled",
-          },
-          { new: true },
-        );
-        if (!updateUserToActive) {
-          throw new AppError(
-            httpStatus.BAD_REQUEST,
-            "Faild to upldate user status",
-          );
-        }
-      }
-    }
-
-    const getUpdateUser = await userModel.findById(user._id);
-    return getUpdateUser;
-  } else if (user.role !== "Admin" && user.status === "Passed") {
-    // Its a passed student
-    const userId = user._id.toString();
-    const manipulateCourseTimesAndGetAllCourseByUserId =
-      await coursesTimeService.getAllCourseTimeFromDbByUserId(userId);
-    //
-    if (!manipulateCourseTimesAndGetAllCourseByUserId) {
-      throw new AppError(httpStatus.BAD_REQUEST, "Faild to manipulate course");
-    }
-    return user;
-  } else {
-    // Its a Admin
+  // Admin: return as-is
+  if (user.role === "Admin") {
     return user;
   }
+
+  // Passed student: validate course times and return
+  if (user.status === "Passed") {
+    const courseTimes = await coursesTimeService.getAllCourseTimeFromDbByUserId(
+      user._id.toString(),
+    );
+    if (!courseTimes) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Failed to manipulate course");
+    }
+    return user;
+  }
+
+  // Student (not passed): sync status with ongoing course
+  const courseTimes = await coursesTimeService.getAllCourseTimeFromDbByUserId(
+    user._id.toString(),
+  );
+  const hasOngoingCourse =
+    courseTimes.length > 0 && courseTimes.some(ct => ct.status === "ONGOING");
+
+  const shouldBeActive = hasOngoingCourse;
+  const targetStatus = shouldBeActive ? "Active" : "Disabled";
+  const needsUpdate = user.status !== targetStatus;
+
+  if (needsUpdate) {
+    const updatedUser = await userModel.findByIdAndUpdate(
+      user._id,
+      { status: targetStatus },
+      { new: true },
+    );
+    if (!updatedUser) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Failed to update user status",
+      );
+    }
+    return updatedUser;
+  }
+
+  return user;
 };
-// getMe from DB
+// getMe from DB (for app – no isDeleted filter)
 const getMeFromDBForApp = async (deviceInfo: string, phone: string) => {
   const user = await userModel.findOne({
-    phone: phone,
-    deviceLogin: {
-      $elemMatch: {
-        deviceInfo: deviceInfo,
-      },
-    },
+    phone,
+    deviceLogin: { $elemMatch: { deviceInfo } },
   });
   if (!user) {
     throw new AppError(httpStatus.UNAUTHORIZED, "user not found!");
   }
-  if ((user as any).status === "Block") {
+  if (user.status === "Block") {
     throw new AppError(httpStatus.UNAUTHORIZED, "You Have Been Blocked!");
   }
 
-  if (user.role !== "Admin" && user.status !== "Passed") {
-    // Its a Student & not passed -> update user disable to active or disabled to active based on course
-    const onGoingCoureTime = [];
-    const userId = user._id.toString();
-    const manipulateCourseTimesAndGetAllCourseByUserId =
-      await coursesTimeService.getAllCourseTimeFromDbByUserId(userId);
-
-    // all times
-    if (manipulateCourseTimesAndGetAllCourseByUserId.length > 0) {
-      const isAnyOngoingCourseTime =
-        manipulateCourseTimesAndGetAllCourseByUserId.find(
-          courseTimeEle => courseTimeEle.status === "ONGOING",
-        );
-
-      // if there onGoin course started
-      // console.log(isAnyOngoingCourseTime);
-      if (isAnyOngoingCourseTime) {
-        onGoingCoureTime.push(isAnyOngoingCourseTime);
-        // is user not active
-        if (user.status !== "Block" && user.status === "Disabled") {
-          // update user to active
-          const updateUserToActive = await userModel.findByIdAndUpdate(
-            user._id,
-            {
-              status: "Active",
-            },
-            { new: true },
-          );
-          if (!updateUserToActive) {
-            throw new AppError(
-              httpStatus.BAD_REQUEST,
-              "Faild to upldate user status",
-            );
-          }
-        }
-      } else {
-        // check is user active though there no ongoing course
-        if (user.status !== "Block" && user.status === "Active") {
-          // update user to Disabled
-          const updateUserToActive = await userModel.findByIdAndUpdate(
-            user._id,
-            {
-              status: "Disabled",
-            },
-            { new: true },
-          );
-          if (!updateUserToActive) {
-            throw new AppError(
-              httpStatus.BAD_REQUEST,
-              "Faild to upldate user status",
-            );
-          }
-        }
-      }
-    } else {
-      // there not any courseTime
-      if (user.status !== "Block" && user.status === "Active") {
-        // update user to Disabled
-        const updateUserToActive = await userModel.findByIdAndUpdate(
-          user._id,
-          {
-            status: "Disabled",
-          },
-          { new: true },
-        );
-        if (!updateUserToActive) {
-          throw new AppError(
-            httpStatus.BAD_REQUEST,
-            "Faild to upldate user status",
-          );
-        }
-      }
-    }
-
-    const getUpdateUser = await userModel.findById(user._id);
-    return getUpdateUser;
-  } else if (user.role !== "Admin" && user.status === "Passed") {
-    // Its a passed student
-    const userId = user._id.toString();
-    const manipulateCourseTimesAndGetAllCourseByUserId =
-      await coursesTimeService.getAllCourseTimeFromDbByUserId(userId);
-    //
-    if (!manipulateCourseTimesAndGetAllCourseByUserId) {
-      throw new AppError(httpStatus.BAD_REQUEST, "Faild to manipulate course");
-    }
-    return user;
-  } else {
-    // Its a Admin
+  // Admin: return as-is
+  if (user.role === "Admin") {
     return user;
   }
+
+  // Passed student: validate course times and return
+  if (user.status === "Passed") {
+    const courseTimes = await coursesTimeService.getAllCourseTimeFromDbByUserId(
+      user._id.toString(),
+    );
+    if (!courseTimes) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Failed to manipulate course");
+    }
+    return user;
+  }
+
+  // Student (not passed): sync status with ongoing course
+  const courseTimes = await coursesTimeService.getAllCourseTimeFromDbByUserId(
+    user._id.toString(),
+  );
+  const hasOngoingCourse =
+    courseTimes.length > 0 && courseTimes.some(ct => ct.status === "ONGOING");
+
+  const targetStatus = hasOngoingCourse ? "Active" : "Disabled";
+  const needsUpdate = user.status !== targetStatus;
+
+  if (needsUpdate) {
+    const updatedUser = await userModel.findByIdAndUpdate(
+      user._id,
+      { status: targetStatus },
+      { new: true },
+    );
+    if (!updatedUser) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Failed to update user status",
+      );
+    }
+    return updatedUser;
+  }
+
+  return user;
 };
 
 // get single user by id from db
@@ -567,12 +464,54 @@ const deleteSingleUserFromDB = async (id: string) => {
   return null;
 };
 
-// delete all users device
+// delete all users device and sync status by ongoing course (same logic as getMeFromDB)
 const deleteAllUsersLoginFromDB = async () => {
-  const users = await userModel.updateMany({
-    deviceLogin: [],
-  });
-  return users;
+  // 1. Clear device login for all users
+  const clearResult = await userModel.updateMany(
+    {},
+    { $set: { deviceLogin: [] } },
+  );
+
+  // 2. Sync status for students (not passed): Active if has ongoing course, else Disabled
+  const students = await userModel
+    .find({
+      role: "Student",
+      status: { $in: ["Active", "Disabled"] },
+    })
+    .select("_id status")
+    .lean();
+
+  type StatusUpdate = {
+    updateOne: {
+      filter: { _id: mongoose.Types.ObjectId };
+      update: { $set: { status: "Active" | "Disabled" } };
+    };
+  };
+  const bulkOps: StatusUpdate[] = [];
+
+  for (const user of students) {
+    const courseTimes = await coursesTimeService.getAllCourseTimeFromDbByUserId(
+      user._id.toString(),
+    );
+
+    const hasOngoingCourse =
+      courseTimes.length > 0 && courseTimes.some(ct => ct.status === "ONGOING");
+    const targetStatus = hasOngoingCourse ? "Active" : "Disabled";
+    if (user.status !== targetStatus) {
+      bulkOps.push({
+        updateOne: {
+          filter: { _id: user._id as mongoose.Types.ObjectId },
+          update: { $set: { status: targetStatus } },
+        },
+      });
+    }
+  }
+
+  if (bulkOps.length > 0) {
+    await userModel.bulkWrite(bulkOps);
+  }
+
+  return clearResult;
 };
 // export
 export const userServices = {

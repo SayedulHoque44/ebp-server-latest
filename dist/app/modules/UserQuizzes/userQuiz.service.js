@@ -94,7 +94,6 @@ const getUserQuizByQuery = (query, userId) => __awaiter(void 0, void 0, void 0, 
         query.isCorrect = query.isCorrect === "true" || query.isCorrect === true;
     }
     query.userId = userId;
-    // console.log(query);
     const userQuiz = new QueryBuilder_1.default(userQuiz_model_1.UserQuizModel.find(), query)
         .filter()
         .sort()
@@ -130,7 +129,6 @@ const getRandomPlayedQuizzesFromDB = (userId) => __awaiter(void 0, void 0, void 
             },
         },
     ]);
-    console.log("quizIdsResult", quizIdsResult);
     // Extract quizIds array - FIX: Use quizId, not _id
     const quizIds = quizIdsResult.map(item => item._id);
     // Early return if no quizzes found
@@ -212,8 +210,6 @@ const getRandomPlayedQuizzesFromDB = (userId) => __awaiter(void 0, void 0, void 
             shuffledTopicQuizzes[i],
         ];
     }
-    const topicQuizIds = shuffledTopicQuizzes.map(item => item._id);
-    console.log("topicQuizIds", topicQuizIds);
     return {
         topicQuizzes: shuffledTopicQuizzes,
         totalQuizzes: shuffledTopicQuizzes.length,
