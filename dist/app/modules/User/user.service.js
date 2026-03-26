@@ -101,8 +101,8 @@ const loginUser = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     }
     // device check -->
     const allDevices = user === null || user === void 0 ? void 0 : user.deviceLogin;
-    // is there any deviceLogged in
-    if (allDevices && allDevices.length > 0) {
+    // is there any deviceLogged in and not admin
+    if (user.role !== "Admin" && allDevices && allDevices.length > 0) {
         // check current device found in any previous logged devices
         const sameDevice = (0, user_utils_1.checkSameDeviceFound)(allDevices, payload.deviceInfo);
         // device not found -> new device

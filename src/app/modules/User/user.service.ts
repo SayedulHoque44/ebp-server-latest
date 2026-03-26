@@ -96,8 +96,8 @@ const loginUser = async (payload: TLoginuser) => {
   }
   // device check -->
   const allDevices = user?.deviceLogin;
-  // is there any deviceLogged in
-  if (allDevices && allDevices.length > 0) {
+  // is there any deviceLogged in and not admin
+  if (user.role !== "Admin" && allDevices && allDevices.length > 0) {
     // check current device found in any previous logged devices
     const sameDevice = checkSameDeviceFound(allDevices, payload.deviceInfo);
 
