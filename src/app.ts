@@ -22,6 +22,7 @@ app.use(
       "http://localhost:4173",
       "https://easybanglapatente.com",
       "https://easy-bangla-patente.web.app",
+      "https://ebp-next-client.vercel.app",
     ],
   }),
 );

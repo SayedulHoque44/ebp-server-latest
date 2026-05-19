@@ -32,6 +32,7 @@ app.use((0, cors_1.default)({
         "http://localhost:4173",
         "https://easybanglapatente.com",
         "https://easy-bangla-patente.web.app",
+        "https://ebp-next-client.vercel.app",
     ],
 }));
 // app.use(
