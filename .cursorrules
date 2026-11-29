@@ -1,0 +1,48 @@
+PROJECT
+Easy Bangla Patente API. Express + TypeScript + MongoDB REST API for Italian driving-licence (patente) exam prep, aimed at Bangla speakers.
+Project shape: B, backend only. Live in PRODUCTION on Vercel from branch main.
+Folders: src/ (code), dist/ (committed build deployed by Vercel), docs/ (context docs). Web and mobile clients live in other repos.
+
+BEFORE EVERY TASK: LOAD ONLY THE CONTEXT YOU NEED (AUTOMATIC)
+The user will not name docs. Decide from the task. Read each doc at most once per session.
+ALWAYS read docs/06_Plan.md. Then:
+- New feature or "should we build X?": read docs/01_PRD.md and check Non-goals first.
+- Request flows, endpoint behaviour, login/getMe/quiz flows, error or rate-limit paths: read docs/02_AppFlow.md.
+- Response/error envelope, headers, query params, messages, logging: read docs/03_UI_Spec.md (there is no UI).
+- Dependencies, folders, endpoints and their auth, env vars, security, deploy, commands: read docs/04_TRD.md.
+- Fields, models, indexes, relations, cascades, login/sessions/permissions: read docs/05_Schema.md.
+- Tiny edit (typo, copy, one-line fix): read nothing else; open the file directly.
+Mixed task: read every matching doc. Unsure where code lives: docs/04_TRD.md section 4 (folder structure).
+Docs are the source of truth. If code and docs disagree, stop and report.
+Save tokens: go straight to the files the docs point to; do not scan the whole repo.
+Session hygiene: when the topic changes or the session gets long, suggest starting a fresh chat (new topic) or summarising (same topic) in one line.
+
+AFTER EVERY COMPLETED TASK (AUTOMATIC)
+1. Run the relevant quality gates. Lint is currently broken (plan step 4.N2), so use "npx tsc --noEmit" until it is fixed.
+2. Update docs/06_Plan.md: tick the step or add a ticked step, add a dated Changelog line, and add any discovered work as unchecked steps.
+3. If endpoints, auth, dependencies, env vars, schema, security or the project shape changed, update the matching doc briefly (fill in any "Not applicable" section that now applies). Tiny edits need no doc update.
+
+HARD RULES
+- Production: never run write requests, scripts, migrations, index builds or bulk updates against the DB in .env (it may be production) without explicit owner approval. Ask before any destructive action: deletes, git push, force operations, deploys, or npm run build (it rewrites dist/).
+- Secrets: never print, log, copy or commit secret values. .env is wrongly tracked in git; never output its values. Variable names are listed in docs/04_TRD.md section 7.
+- Never invent business facts. Use [TBD by owner].
+- Locked stack: no dependency changes without updating docs/04_TRD.md first.
+- Backward compatibility: keep route paths (including misspellings), the response envelope, field names and status semantics. Live clients depend on them.
+- Security model: JWT in a raw Authorization header (no Bearer prefix), checked by auth(...roles); roles are Admin and Student. New write routes need auth("Admin"), a strict zod schema and a field whitelist. Student data is scoped to req.user.userId. Never return pin. Known gaps SEC-01 to SEC-12 are in docs/04_TRD.md section 8; do not copy those patterns.
+- Data safety: soft-delete learning content (isDeleted); use transactions for multi-collection writes; delete the S3 objects a record owns when it is removed.
+- Module pattern: src/app/modules/<Name>/<name>.interface.ts, .model.ts, .validation.ts, .service.ts, .controller.ts, .routes.ts; register the router in src/app/routes/index.ts; declare static paths before /:id.
+
+COMMANDS
+- Dev server: npm run dev (uses .env, possibly the production DB)
+- Types: npx tsc --noEmit
+- Lint: npm run lint (crashes until plan step 4.N2)
+- Format check: npx prettier --check "src/**/*.ts" (npm run prettier writes files)
+- Tests: none yet (plan step 4.N3)
+- Build: npm run build (writes dist/; deploy step only)
+- Start built: npm start
+- Seed: none
+
+ENVIRONMENT NOTES
+- Windows 11, VS Code. PowerShell is the primary shell (no &&); Git Bash is also available.
+- Local Node v22.17.1. Vercel runtime version: [TBD by owner].
+- Branch flow: feature -> staging -> main (main auto-deploys). Never commit or push unless asked.

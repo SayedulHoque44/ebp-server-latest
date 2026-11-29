@@ -1,0 +1,84 @@
+# 06 — Plan
+
+## Rules
+1. Work top to bottom. A step starts only when its dependencies are `[x]`.
+2. One step at a time. Tick `[ ]` → `[x]` only after the quality gates pass (04_TRD.md §9), then add a dated Changelog line.
+3. New work discovered → add a new unchecked step in the right phase. Respect the Non-goals (01_PRD.md).
+4. Steps marked 👤 are owner actions. The agent must not do them.
+5. **Production system:** every behaviour change must stay backward-compatible with the live clients, or be paired with a 👤 client-coordination step. Never run write requests, scripts or index builds against the production DB without the owner's explicit OK.
+
+**Legend:** `[x]` done · `[ ]` todo · 👤 owner action · (dep: x.y) dependency · SEC-xx → 04_TRD.md §8
+
+## Phase 1 — Foundation: data & auth (built)
+- [x] 1.1 Express + TypeScript project, config from `.env` (`src/app/config`)
+- [x] 1.2 MongoDB connection (`src/server.ts`), Mongoose models for all collections (05_Schema.md)
+- [x] 1.3 User model, register, login (phone + PIN), JWT `auth(roles)` middleware
+- [x] 1.4 Device-limit login (max 3 for non-admins) and getMe device check
+- [x] 1.5 Error handling: `AppError`, zod/mongoose/duplicate mappers, global handler, 404
+- [x] 1.6 Mongo-backed rate limiter (global 1000/15 min, auth 5/15 min) with TTL collection
+
+## Phase 2 — Core logic: services (built)
+- [x] 2.1 Course times and status computation; student status sync on getMe
+- [x] 2.2 Arguments / ArgTopics / TopicQuizzes / QuizImages CRUD with soft-delete cascades (transactions)
+- [x] 2.3 Exam simulation (30 quizzes, fixed distribution) and random quizzes by topics
+- [x] 2.4 User quiz progress (bulk upsert), wrong-answer practice, statistics
+- [x] 2.5 Blogs, QNAPdf, UniContent/SubContent, SystemInfo, translation (RapidAPI)
+- [x] 2.6 S3 presigned uploads (single + multipart), S3 cleanup on delete/replace (aws-sdk v3)
+- [x] 2.7 Admin "logout all devices" with status re-sync
+
+## Phase 3 — Public interface: REST API (built)
+- [x] 3.1 `/api/*` routes for all modules (04_TRD.md §5), uniform envelope (03_UI_Spec.md)
+- [x] 3.2 Mobile incremental sync endpoints `/app/query` (updatedAt range, getIds)
+- [x] 3.3 CORS allowlist for the web clients
+- [x] 3.4 Vercel deploy from committed `dist/`
+
+## Phase 4 — Edge cases, tests & launch
+
+### Verified
+- [x] 4.V1 `npx tsc --noEmit` passes (2026-11-12)
+- [x] 4.V2 Context docs created: `docs/01–06`, `CLAUDE.md`, `.cursorrules` (2026-11-12)
+
+### Next steps (ordered by risk; each is one session)
+- [ ] 4.N1 Add `.env.example` with variable names only (04_TRD.md §7)
+- [ ] 4.N2 Fix lint crash: in `.eslintrc.json` turn off core `no-unused-vars` and enable `@typescript-eslint/no-unused-vars`; record the baseline warning count
+- [ ] 4.N3 Add a minimal test harness (choose the lib → update 04_TRD.md first) using an **in-memory/local DB only**, plus smoke tests for login, getMe, simulation (dep: 4.N2)
+- [ ] 4.N4 SEC-02: whitelist `PATCH /users/:userId`. Students may change only `name/city/email/propileImageUrl`; admin fields need Admin. Use a strict zod schema (dep: 👤4.O2)
+- [ ] 4.N5 SEC-01: add `auth("Admin")` to all content/system write routes (dep: 👤4.O2 confirms the admin panel sends `Authorization` on these calls)
+- [ ] 4.N6 SEC-05/06: auth on `/users/get/logs` (Admin); ownership checks on `GET /courseTimes/:userId` and stats; `POST /userQuizzes/create` → auth + userId from token (dep: 👤4.O2)
+- [ ] 4.N7 SEC-03: move the RapidAPI key to env (`RAPIDAPI_KEY`), update config, 04_TRD.md §7 and `.env.example` (dep: 4.N1, 👤4.O1)
+- [ ] 4.N8 SEC-04: stop returning `pin` in every user response (select `-pin`), backward-compatible
+- [ ] 4.N9 SEC-08: return `err` and `stack` only in development
+- [ ] 4.N10 SEC-07: restrict `QueryBuilder.filter()` to allowlisted fields per module and reject `$` operators
+- [ ] 4.N11 Data-loss bug: `createQuizImageIntoDB` must not delete the S3 object when the failure is a duplicate check
+- [ ] 4.N12 Fix the `/system/status` route order (declare it before `/:systemId`)
+- [ ] 4.N13 Simulation: sort arguments deterministically (e.g. by `createdAt`) before index selection. Confirm the intended order with 👤 first
+- [ ] 4.N14 QuizImage delete: refuse (or warn) when the image is still referenced (use `getQuizImageMetaById`)
+- [ ] 4.N15 SEC-09: in `auth`, reject deleted/blocked users (1 indexed DB lookup). Measure the latency impact
+- [ ] 4.N16 SEC-04 (part 2): hash PINs (needs a lib → 04_TRD.md first) with a lazy migrate-on-login strategy (dep: 4.N8, 👤4.O3)
+- [ ] 4.N17 SEC-10/11/12: generic login error, PIN format rule, helmet, upload `folderName`/`fileType` allowlist, fix the `api` limiter key
+- [ ] 4.N18 Indexes: `userquizzes {userId:1, quizId:1}` (unique?) and `coursetimes {userId:1}`. Build plan approved by 👤 (production index build)
+- [ ] 4.N19 Cleanup: delete stale `dist/` files and unused deps (`express-fileupload`, `serverless-*`, `https`) after 👤 confirms nothing uses them
+- [ ] 4.N20 Fix `deviceLogin.createdAt` default (`Date.now` instead of `new Date()`)
+- [ ] 4.N21 SEC-13 (do first, no client impact): `getObjectKeyFromUrl` returns `""` unless the URL starts with the CDN base; remove S3 deletes from create/update `catch` blocks on validation/duplicate/not-found errors (subsumes 4.N11)
+- [ ] 4.N22 SEC-15: on a branch, `npm audit fix` (no `--force`; mongoose/express/aws-sdk/jws within the same major) → update 04_TRD.md versions → tsc + smoke (dep: 4.N3)
+- [ ] 4.N23 SEC-17: escape `searchTerm` regex, cap `limit` ≤ 100, cap multipart `partCount`
+- [ ] 4.N24 SEC-06 (part 2): compute `isCorrect` server-side in `POST /userQuizzes/create`
+- [ ] 4.N25 SEC-19: make `/api/status` Admin-only, remove `/test`
+- [ ] 4.N26 SEC-14: server-side entitlement on premium content routes (dep: 👤4.O8)
+- [ ] 4.N27 SEC-18: server-issued device ID bound to the JWT (dep: 👤4.O8)
+- [ ] 4.N28 SEC-16: replace the global registration cap with per-IP/device limits (dep: 👤4.O8)
+
+### Launch / owner actions 👤
+- [ ] 👤 4.O1 Rotate every committed secret (Mongo password, JWT secret, AWS keys, RapidAPI key) and update the Vercel env. Note: rotating the JWT secret logs out all users
+- [ ] 👤 4.O2 Confirm which client apps call which endpoints, and that they send `Authorization` on admin/content writes (blocks 4.N4–4.N6)
+- [ ] 👤 4.O3 Decide on PIN hashing and the migration approach
+- [ ] 👤 4.O4 Untrack `.env` (`git rm --cached .env`, add it to `.gitignore`), and decide whether to purge it from git history
+- [ ] 👤 4.O5 Provide a non-production MongoDB for local dev/tests and point the local `.env` at it
+- [ ] 👤 4.O6 Fill in the [TBD by owner] items in 01_PRD.md (metrics, admin client) and 04_TRD.md (Vercel Node version)
+- [ ] 👤 4.O8 Decide: should premium content require login (SEC-14)? Device-ID binding (SEC-18)? Registration cap policy (SEC-16)?
+- [ ] 👤 4.O9 Enable S3 bucket versioning and scope the IAM key to the needed prefixes (SEC-13 recovery/defence)
+- [ ] 👤 4.O7 Each deploy: merge to `main`, `npm run build`, commit `dist/`, push, then smoke-test production
+
+## Changelog
+- 2026-11-12 — Created the 6-doc context architecture plus `CLAUDE.md` and `.cursorrules` from the code at `42f79a2`. Marked Phases 1–3 as built. Logged security gaps SEC-01…SEC-12 and Phase 4 steps. No code changed.
+- 2026-11-13 — Security audit (static + sandboxed dynamic test with no DB and no real AWS, + npm audit): `docs/security/2026-11-13_security_audit.md`. Added SEC-13…19, downgraded SEC-03 (private repo), added steps 4.N21–4.N28 and 👤4.O8–4.O9. No code changed.
