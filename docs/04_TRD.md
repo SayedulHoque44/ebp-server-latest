@@ -83,7 +83,7 @@ Envelope and errors: 03_UI_Spec.md. Auth legend: **P** public · **S/A** Student
 | users | GET `/users/:userId` · DELETE `/users/:userId` (student: self only) | S/A |
 | users | PATCH `/users/:userId` (student: self only, strict whitelist `name/email/city/pin/propileImageUrl`; admin: strict whitelist incl. `phone/group/note/paymantNote/paymentStatus/status/isDeleted/deviceLogin`; `role` never; extra fields → 400) | S/A |
 | users | GET `/users` · PATCH `/users/device/deleteDevices` | A |
-| users | GET `/users/get/logs` ⚠SEC-05 | P |
+| users | GET `/users/get/logs` | A |
 | courseTimes | POST `/courseTimes` · DELETE `/courseTimes/:courseId` | A |
 | courseTimes | GET `/courseTimes/:userId` (no ownership check ⚠SEC-06) | S/A |
 | arguments | POST `/` · GET `/` · GET `/:argId` · PATCH `/:argId` · DELETE `/:argId` · GET `/app/query` | GET P · writes A |
@@ -143,7 +143,7 @@ Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live
 | SEC-02 | ✅ Fixed 2026-12-03 (not yet deployed) | `PATCH /users/:userId` has no body whitelist. A student can set own `role`, `paymentStatus`, `status`, `isDeleted` |
 | SEC-03 | Medium (repo is private) | `.env` tracked in git (2 commits); RapidAPI key hard-coded in source |
 | SEC-04 | High | PIN stored and compared in plaintext, and returned in `/getMe`, login, `GET /users`, `GET /users/:id` |
-| SEC-05 | High | `GET /users/get/logs` is public |
+| SEC-05 | ✅ Fixed 2026-12-03 (not yet deployed) | `GET /users/get/logs` is public |
 | SEC-06 | High | IDOR: `GET /courseTimes/:userId`, `GET /userQuizzes/singlet-user-quiz-statistics/:userId` (`POST /userQuizzes/create` fixed 2026-12-02; client-trusted `isCorrect` remains, 4.N24) |
 | SEC-07 | Medium | `QueryBuilder.filter()` passes raw query keys to `find()` (operator injection, filtering on private fields) |
 | SEC-08 | Medium | Error handler returns the raw `err` object in production |

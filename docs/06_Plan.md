@@ -44,7 +44,7 @@
 - [ ] 4.N3 Add a minimal test harness (choose the lib → update 04_TRD.md first) using an **in-memory/local DB only**, plus smoke tests for login, getMe, simulation (dep: 4.N2)
 - [x] 4.N4 SEC-02: `PATCH /users/:userId` validated in the controller by role with strict zod schemas (student: `name/email/city/pin/propileImageUrl`; admin: + `phone/group/note/paymantNote/paymentStatus/status/isDeleted/deviceLogin`; `role` not updatable by anyone, owner decision). Self-check now by `userId` (was phone). Extra fields → 400. Web client checked; mobile app has no profile edit (owner). Deploy pending 👤4.O7
 - [x] 4.N5 SEC-01: added `auth("Admin")` to all content/system write routes (arguments, argTopics incl. theoryImages, Quizzes, quizImages, blogs, QNAPdf, UniContent/SubContent, system create/update/delete). Web client checked: all callers are admin-only UI and send `Authorization`. `words/translate/create` left public by owner. Deploy pending 👤4.O7
-- [ ] 4.N6 SEC-05/06: auth on `/users/get/logs` (Admin); ownership checks on `GET /courseTimes/:userId` and stats (dep: 👤4.O2). (`POST /userQuizzes/create` part done in 4.N29)
+- [ ] 4.N6 SEC-05/06: ~~auth on `/users/get/logs` (Admin)~~ done 2026-12-03; ownership checks on `GET /courseTimes/:userId` and stats (dep: 👤4.O2). (`POST /userQuizzes/create` part done in 4.N29)
 - [ ] 4.N7 SEC-03: move the RapidAPI key to env (`RAPIDAPI_KEY`), update config, 04_TRD.md §7 and `.env.example` (dep: 4.N1, 👤4.O1)
 - [ ] 4.N8 SEC-04: stop returning `pin` in every user response (select `-pin`), backward-compatible. ⚠ The web profile form checks "Current PIN" in the browser against `user.pin` (`ebp_next_client/components/features/Propile/hooks/useProfileForm.ts`), so first add a server-side `currentPin` check for student PIN changes + matching client change (👤 client coordination)
 - [ ] 4.N9 SEC-08: return `err` and `stack` only in development
@@ -90,3 +90,4 @@
 - 2026-12-02 — #2 SEC-13 (4.N21) deferred by owner until after #3; agreed plan recorded in `docs/security/FIX_TRACKER.md`.
 - 2026-12-02 — Fixed SEC-01 (4.N5): `auth("Admin")` on 25 content/system write routes in 8 `*.routes.ts` files. `tsc` passes. Not deployed.
 - 2026-12-03 — Fixed SEC-02 (4.N4) in `src/app/modules/User/` (validation, controllers, service, routes comment). Schemas tested offline against 12 sample bodies; `tsc` passes. Not deployed. Noted the client-side current-PIN dependency under 4.N8.
+- 2026-12-03 — Fixed SEC-05: `GET /users/get/logs` now `auth("Admin")` (`user.routes.ts`). No client uses it. `tsc` passes. Not deployed. Still open: purge/expire old `userlogs` data (👤 decision).

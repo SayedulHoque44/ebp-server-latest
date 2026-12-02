@@ -40,7 +40,7 @@ All schemas with `timestamps: true` have `createdAt`/`updatedAt`. All have `_id:
 **DeviceLogin (embedded):** `deviceInfo` String req · `systemId` String req · `userIp` String req · `isDeleted` Boolean default false · `createdAt` Date (default evaluated once at process start, a bug).
 
 ### userlogs (model `UserLog`) — inactive writer
-method (enum GET/POST/PUT/DELETE/PATCH/UNKNOWN_METHOD), url, statusCode, ipAddress, userAgent, responseTimeMs, systemId, userId (String), phone, `clientReqData{req,query,params}` Object, `clientResData` Object. Written only by the disabled `SaveLogsData` middleware. Readable publicly via `/users/get/logs` (SEC-05). May contain request bodies with PINs: **private**.
+method (enum GET/POST/PUT/DELETE/PATCH/UNKNOWN_METHOD), url, statusCode, ipAddress, userAgent, responseTimeMs, systemId, userId (String), phone, `clientReqData{req,query,params}` Object, `clientResData` Object. Written only by the disabled `SaveLogsData` middleware. Readable by Admin only via `/users/get/logs` (SEC-05 fixed 2026-12-03). May contain request bodies with PINs: **private**.
 
 ### coursetimes (model `courseTime`)
 | Field | Type | Constraints |
@@ -138,7 +138,7 @@ Media URLs (imageUrl/url/authorAudio/logo_url) → S3 objects behind CloudFront
 | Register / login | create / login | — | login (no device limit) |
 | Own user | — | read, update (`name, email, city, pin, propileImageUrl` only; SEC-02 fixed 2026-12-03), soft-delete | — |
 | Any user | — | — | list, read, update, delete, logout-all |
-| User logs | **read** (SEC-05) | read | read |
+| User logs | — | — | read |
 | Course times | — | read **any user's** (SEC-06) | create, read, delete |
 | Arguments/Topics/Quizzes/Images/Blogs/PDFs/UniContent/System | read | read | read + write (SEC-01 fixed 2026-12-02) |
 | Simulation / random quizzes | read | read | read |

@@ -57,7 +57,8 @@ router.delete(
 // get all users
 router.get("/", auth("Admin"), userControllers.getAllUsers);
 //
-router.get("/get/logs", userControllers.getUsersLogs);
+// SEC-05: logs hold IPs/phones/request bodies → Admin only
+router.get("/get/logs", auth("Admin"), userControllers.getUsersLogs);
 // delete all users login
 router.patch(
   "/device/deleteDevices",
