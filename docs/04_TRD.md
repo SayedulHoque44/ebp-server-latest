@@ -81,7 +81,7 @@ Envelope and errors: 03_UI_Spec.md. Auth legend: **P** public · **S/A** Student
 | users | POST `/users/register` · POST `/users/login` (auth limiter) | P |
 | users | POST `/users/getMe` · POST `/users/app/getMe` | S/A |
 | users | GET `/users/:userId` · DELETE `/users/:userId` (student: self only) | S/A |
-| users | PATCH `/users/:userId` (student: self; **no validation** ⚠SEC-02) | S/A |
+| users | PATCH `/users/:userId` (student: self only, strict whitelist `name/email/city/pin/propileImageUrl`; admin: strict whitelist incl. `phone/group/note/paymantNote/paymentStatus/status/isDeleted/deviceLogin`; `role` never; extra fields → 400) | S/A |
 | users | GET `/users` · PATCH `/users/device/deleteDevices` | A |
 | users | GET `/users/get/logs` ⚠SEC-05 | P |
 | courseTimes | POST `/courseTimes` · DELETE `/courseTimes/:courseId` | A |
@@ -140,7 +140,7 @@ Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live
 | SEC-18 | Medium | Device limit bypass: `deviceInfo` is a client-chosen string |
 | SEC-19 | Low | Public diagnostics `/api/status`, `/test` |
 | SEC-01 | ✅ Fixed 2026-12-02 (not yet deployed; `words/translate` left public by owner) | Content write routes have no auth (arguments, argTopics, Quizzes, quizImages, blogs, QNAPdf, UniContent/SubContent, system). Anyone can modify/delete content and trigger S3 deletes |
-| SEC-02 | Critical | `PATCH /users/:userId` has no body whitelist. A student can set own `role`, `paymentStatus`, `status`, `isDeleted` |
+| SEC-02 | ✅ Fixed 2026-12-03 (not yet deployed) | `PATCH /users/:userId` has no body whitelist. A student can set own `role`, `paymentStatus`, `status`, `isDeleted` |
 | SEC-03 | Medium (repo is private) | `.env` tracked in git (2 commits); RapidAPI key hard-coded in source |
 | SEC-04 | High | PIN stored and compared in plaintext, and returned in `/getMe`, login, `GET /users`, `GET /users/:id` |
 | SEC-05 | High | `GET /users/get/logs` is public |

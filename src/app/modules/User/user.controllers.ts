@@ -5,6 +5,7 @@ import catchAsync from "../../utils/catchAsync";
 import sendResponse from "../../utils/sendResponse";
 import { userServices } from "./user.service";
 import AppError from "../../error/AppError";
+import { userValidationSchema } from "./user.validation";
 
 // user register
 const userRegister = catchAsync(async (req, res) => {
@@ -111,7 +112,12 @@ const getSingleUserById = catchAsync(async (req, res) => {
 const updateSingleUserById = catchAsync(async (req, res) => {
   const userId = req.params.userId;
   const decodedData = (req as any).user;
-  const userData = req.body;
+  // SEC-02: validate by role; strict schemas reject non-whitelisted fields (400)
+  const schema =
+    decodedData.role === "Admin"
+      ? userValidationSchema.adminUpdateUserBody
+      : userValidationSchema.studentUpdateUserBody;
+  const userData = await schema.parseAsync(req.body ?? {});
 
   const getUser = await userServices.updateSingleUserFromDB(
     userId,

@@ -45,7 +45,7 @@ router.get(
 router.patch(
   "/:userId",
   auth("Student", "Admin"),
-  // validateRequest(userValidationSchema.updateUserSchema),
+  // body validated in the controller by role (student/admin strict schemas, SEC-02)
   userControllers.updateSingleUserById,
 );
 //delete single user by id

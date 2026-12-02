@@ -136,7 +136,7 @@ Media URLs (imageUrl/url/authorAudio/logo_url) → S3 objects behind CloudFront
 | Resource | Public | Student | Admin |
 |---|---|---|---|
 | Register / login | create / login | — | login (no device limit) |
-| Own user | — | read, update (**any field**, SEC-02), soft-delete | — |
+| Own user | — | read, update (`name, email, city, pin, propileImageUrl` only; SEC-02 fixed 2026-12-03), soft-delete | — |
 | Any user | — | — | list, read, update, delete, logout-all |
 | User logs | **read** (SEC-05) | read | read |
 | Course times | — | read **any user's** (SEC-06) | create, read, delete |

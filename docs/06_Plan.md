@@ -42,11 +42,11 @@
 - [ ] 4.N1 Add `.env.example` with variable names only (04_TRD.md §7)
 - [ ] 4.N2 Fix lint crash: in `.eslintrc.json` turn off core `no-unused-vars` and enable `@typescript-eslint/no-unused-vars`; record the baseline warning count
 - [ ] 4.N3 Add a minimal test harness (choose the lib → update 04_TRD.md first) using an **in-memory/local DB only**, plus smoke tests for login, getMe, simulation (dep: 4.N2)
-- [ ] 4.N4 SEC-02: whitelist `PATCH /users/:userId`. Students may change only `name/city/email/propileImageUrl`; admin fields need Admin. Use a strict zod schema (dep: 👤4.O2)
+- [x] 4.N4 SEC-02: `PATCH /users/:userId` validated in the controller by role with strict zod schemas (student: `name/email/city/pin/propileImageUrl`; admin: + `phone/group/note/paymantNote/paymentStatus/status/isDeleted/deviceLogin`; `role` not updatable by anyone, owner decision). Self-check now by `userId` (was phone). Extra fields → 400. Web client checked; mobile app has no profile edit (owner). Deploy pending 👤4.O7
 - [x] 4.N5 SEC-01: added `auth("Admin")` to all content/system write routes (arguments, argTopics incl. theoryImages, Quizzes, quizImages, blogs, QNAPdf, UniContent/SubContent, system create/update/delete). Web client checked: all callers are admin-only UI and send `Authorization`. `words/translate/create` left public by owner. Deploy pending 👤4.O7
 - [ ] 4.N6 SEC-05/06: auth on `/users/get/logs` (Admin); ownership checks on `GET /courseTimes/:userId` and stats (dep: 👤4.O2). (`POST /userQuizzes/create` part done in 4.N29)
 - [ ] 4.N7 SEC-03: move the RapidAPI key to env (`RAPIDAPI_KEY`), update config, 04_TRD.md §7 and `.env.example` (dep: 4.N1, 👤4.O1)
-- [ ] 4.N8 SEC-04: stop returning `pin` in every user response (select `-pin`), backward-compatible
+- [ ] 4.N8 SEC-04: stop returning `pin` in every user response (select `-pin`), backward-compatible. ⚠ The web profile form checks "Current PIN" in the browser against `user.pin` (`ebp_next_client/components/features/Propile/hooks/useProfileForm.ts`), so first add a server-side `currentPin` check for student PIN changes + matching client change (👤 client coordination)
 - [ ] 4.N9 SEC-08: return `err` and `stack` only in development
 - [ ] 4.N10 SEC-07: restrict `QueryBuilder.filter()` to allowlisted fields per module and reject `$` operators
 - [ ] 4.N11 Data-loss bug: `createQuizImageIntoDB` must not delete the S3 object when the failure is a duplicate check
@@ -89,3 +89,4 @@
 - 2026-12-02 — Fixed SEC-20 (4.N29) in `src/app/modules/UserQuizzes/` (routes, controller, service, validation). `tsc` passes. Not built or deployed; owner handles git/deploy.
 - 2026-12-02 — #2 SEC-13 (4.N21) deferred by owner until after #3; agreed plan recorded in `docs/security/FIX_TRACKER.md`.
 - 2026-12-02 — Fixed SEC-01 (4.N5): `auth("Admin")` on 25 content/system write routes in 8 `*.routes.ts` files. `tsc` passes. Not deployed.
+- 2026-12-03 — Fixed SEC-02 (4.N4) in `src/app/modules/User/` (validation, controllers, service, routes comment). Schemas tested offline against 12 sample bodies; `tsc` passes. Not deployed. Noted the client-side current-PIN dependency under 4.N8.

@@ -34,27 +34,55 @@ const meSchema = z.object({
 //   isDeleted: z.boolean().optional(),
 // });
 //
-const updateUserSchema = z.object({
-  body: z.object({
-    name: z.string().optional(),
-    phone: z.string().optional(),
-    city: z.string().optional(),
-    pin: z.number().optional(),
-    email: z.string().email().optional(),
-    propileImageUrl: z.string().optional(),
-    paymentStatus: z.enum(userPaymentStatus as [string, ...string[]]),
-    status: z.enum(userStatus as [string, ...string[]]),
-    // role: z.enum(userPaymentStatus as [string, ...string[]]),
-    group: z.string().optional(), //"Free"
-    note: z.string().optional(),
-    paymantNote: z.string().optional(),
-  }),
-});
+// ---------- PATCH /users/:userId (SEC-02) ----------
+// Bodies are validated in the controller by the caller's role (not via
+// validateRequest). `.strict()` rejects any field not listed (400), so a
+// student can never set role/status/paymentStatus/isDeleted/phone etc.
+// `role` is not updatable by anyone through the API (owner decision 2026-12-03).
+
+// Fields a student may change on their own profile
+const studentUpdatableFields = {
+  name: z.string().trim().min(1).max(50).optional(),
+  email: z.union([z.literal(""), z.string().trim().email()]).optional(),
+  city: z.string().trim().min(1).max(50).optional(),
+  pin: z.number().int().min(1000).max(999999).optional(), // 4–6 digits
+  propileImageUrl: z.string().trim().max(500).optional(),
+};
+
+const studentUpdateUserBody = z.object(studentUpdatableFields).strict();
+
+const adminUpdateUserBody = z
+  .object({
+    ...studentUpdatableFields,
+    phone: z
+      .string()
+      .transform(value => value.replace(/\s/g, ""))
+      .pipe(z.string().regex(/^\+?\d{8,15}$/, "Invalid phone number"))
+      .optional(),
+    group: z.string().trim().max(50).optional(),
+    note: z.string().max(1000).optional(),
+    paymantNote: z.string().max(1000).optional(),
+    paymentStatus: z.enum(userPaymentStatus as [string, ...string[]]).optional(),
+    status: z.enum(userStatus as [string, ...string[]]).optional(),
+    isDeleted: z.boolean().optional(),
+    deviceLogin: z
+      .array(
+        z
+          .object({
+            deviceInfo: z.string(),
+            isDeleted: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .optional(),
+  })
+  .strict();
 
 //
 export const userValidationSchema = {
   registerUser,
   loginUser,
   meSchema,
-  updateUserSchema,
+  studentUpdateUserBody,
+  adminUpdateUserBody,
 };
