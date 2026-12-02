@@ -14,6 +14,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.systemRoutes = void 0;
 const express_1 = __importDefault(require("express"));
+const auth_1 = __importDefault(require("../../../middlewares/auth"));
 const catchAsync_1 = __importDefault(require("../../utils/catchAsync"));
 const system_model_1 = require("./system.model");
 const AppError_1 = __importDefault(require("../../error/AppError"));
@@ -29,7 +30,7 @@ const courseTime_model_1 = require("../courseTime/courseTime.model");
 const QNAPdf_model_1 = require("../QNAPdf/QNAPdf.model");
 const quizImage_model_1 = require("../QuizImage/quizImage.model");
 const router = express_1.default.Router();
-router.post("/create", (0, validateRequest_1.default)(system_validation_1.systemValidations.createSystem), (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+router.post("/create", (0, auth_1.default)("Admin"), (0, validateRequest_1.default)(system_validation_1.systemValidations.createSystem), (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const exitsSystem = yield system_model_1.SystemInfoModel.findOne({
         category: req.body.category,
     });
@@ -45,7 +46,7 @@ router.post("/create", (0, validateRequest_1.default)(system_validation_1.system
         data: createdSystem,
     });
 })));
-router.patch("/:systemId/update", (0, validateRequest_1.default)(system_validation_1.systemValidations.updateSystem), (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+router.patch("/:systemId/update", (0, auth_1.default)("Admin"), (0, validateRequest_1.default)(system_validation_1.systemValidations.updateSystem), (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const exitsSystem = yield system_model_1.SystemInfoModel.findById(req.params.systemId);
     // if system already exits
     if (!exitsSystem) {
@@ -59,7 +60,7 @@ router.patch("/:systemId/update", (0, validateRequest_1.default)(system_validati
         data: updatedSystem,
     });
 })));
-router.delete("/:systemId", (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+router.delete("/:systemId", (0, auth_1.default)("Admin"), (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const exitsSystem = yield system_model_1.SystemInfoModel.findById(req.params.systemId);
     // if system already exits
     if (!exitsSystem) {

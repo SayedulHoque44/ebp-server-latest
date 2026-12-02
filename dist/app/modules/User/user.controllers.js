@@ -31,6 +31,7 @@ const catchAsync_1 = __importDefault(require("../../utils/catchAsync"));
 const sendResponse_1 = __importDefault(require("../../utils/sendResponse"));
 const user_service_1 = require("./user.service");
 const AppError_1 = __importDefault(require("../../error/AppError"));
+const user_validation_1 = require("./user.validation");
 // user register
 const userRegister = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const userData = req.body;
@@ -115,9 +116,14 @@ const getSingleUserById = (0, catchAsync_1.default)((req, res) => __awaiter(void
 }));
 // get me
 const updateSingleUserById = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _d;
     const userId = req.params.userId;
     const decodedData = req.user;
-    const userData = req.body;
+    // SEC-02: validate by role; strict schemas reject non-whitelisted fields (400)
+    const schema = decodedData.role === "Admin"
+        ? user_validation_1.userValidationSchema.adminUpdateUserBody
+        : user_validation_1.userValidationSchema.studentUpdateUserBody;
+    const userData = yield schema.parseAsync((_d = req.body) !== null && _d !== void 0 ? _d : {});
     const getUser = yield user_service_1.userServices.updateSingleUserFromDB(userId, decodedData, userData);
     (0, sendResponse_1.default)(res, {
         statusCode: 201,

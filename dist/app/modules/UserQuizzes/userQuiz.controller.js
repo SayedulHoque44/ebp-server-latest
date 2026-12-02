@@ -18,7 +18,7 @@ const sendResponse_1 = __importDefault(require("../../utils/sendResponse"));
 const userQuiz_service_1 = require("./userQuiz.service");
 // create user quiz
 const createUserQuiz = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const createdUserQuiz = yield userQuiz_service_1.userQuizService.createUserQuizIntoDB(req.body);
+    const createdUserQuiz = yield userQuiz_service_1.userQuizService.createUserQuizIntoDB(req.body, req.user.userId);
     (0, sendResponse_1.default)(res, {
         statusCode: 201,
         success: true,

@@ -23,7 +23,7 @@ router.post("/app/getMe", (0, auth_1.default)("Admin", "Student"), (0, validateR
 router.get("/:userId", (0, auth_1.default)("Student", "Admin"), user_controllers_1.userControllers.getSingleUserById);
 //update single user by id
 router.patch("/:userId", (0, auth_1.default)("Student", "Admin"), 
-// validateRequest(userValidationSchema.updateUserSchema),
+// body validated in the controller by role (student/admin strict schemas, SEC-02)
 user_controllers_1.userControllers.updateSingleUserById);
 //delete single user by id
 router.delete("/:userId", (0, auth_1.default)("Admin", "Student"), user_controllers_1.userControllers.deleteSingleUserById);

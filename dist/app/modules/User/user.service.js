@@ -262,9 +262,9 @@ const updateSingleUserFromDB = (id, decodedData, payload) => __awaiter(void 0, v
     if (!user) {
         throw new AppError_1.default(http_status_1.default.NOT_FOUND, "user not found!");
     }
-    // check user role and userHimSelf
+    // check user role and userHimSelf (by userId from the JWT; phone can change)
     if (decodedData.role !== "Admin") {
-        if (user.phone !== decodedData.phone) {
+        if (String(user._id) !== String(decodedData.userId)) {
             throw new AppError_1.default(http_status_1.default.UNAUTHORIZED, "you are not authorised");
         }
     }

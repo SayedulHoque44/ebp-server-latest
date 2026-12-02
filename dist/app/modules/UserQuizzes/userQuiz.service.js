@@ -20,14 +20,23 @@ const topicQuizzes_model_1 = require("../TopicQuizzes/topicQuizzes.model");
 const userQuiz_model_1 = require("./userQuiz.model");
 const user_model_1 = require("../User/user.model");
 const QueryBuilder_1 = __importDefault(require("../../../builder/QueryBuilder"));
-const createUserQuizIntoDB = (payload) => __awaiter(void 0, void 0, void 0, function* () {
+// SEC-20: userId comes from the verified JWT (never from the body), and the
+// user document is never returned (it contains the PIN).
+const createUserQuizIntoDB = (rawPayload, userId) => __awaiter(void 0, void 0, void 0, function* () {
     // Early validation: check if payload is empty
-    if (!payload || payload.length === 0) {
+    if (!Array.isArray(rawPayload) || rawPayload.length === 0) {
         throw new AppError_1.default(http_status_1.default.BAD_REQUEST, "Payload cannot be empty!");
     }
-    const userId = payload[0].userId;
-    // Step 1: Check user exists (single query)
-    const user = yield user_model_1.userModel.findById(userId).lean();
+    // Whitelist fields; any body `userId` is ignored (kept accepted for old clients)
+    const payload = rawPayload
+        .filter(quiz => (quiz === null || quiz === void 0 ? void 0 : quiz.quizId) && mongoose_1.Types.ObjectId.isValid(String(quiz.quizId)))
+        .map(quiz => ({
+        quizId: String(quiz.quizId),
+        givenAnswer: quiz.givenAnswer,
+        isCorrect: quiz.isCorrect,
+    }));
+    // Step 1: Check user exists (single query, _id only)
+    const user = yield user_model_1.userModel.findById(userId).select("_id").lean();
     if (!user) {
         throw new AppError_1.default(http_status_1.default.NOT_FOUND, "User Not Found!");
     }
@@ -42,7 +51,7 @@ const createUserQuizIntoDB = (payload) => __awaiter(void 0, void 0, void 0, func
     // Filter out invalid quizzes
     const validPayload = payload.filter(quiz => existingQuizIds.has(quiz.quizId.toString()));
     if (validPayload.length === 0) {
-        return { user, quizzesAdded: 0 };
+        return { quizzesAdded: 0 };
     }
     // Step 3: Batch check all existing user quizzes at once (single query)
     const existingUserQuizIds = validPayload.map(quiz => quiz.quizId);
@@ -74,7 +83,13 @@ const createUserQuizIntoDB = (payload) => __awaiter(void 0, void 0, void 0, func
             // Insert new quiz
             return {
                 insertOne: {
-                    document: Object.assign(Object.assign({}, madeQuiz), { playedCount: madeQuiz.playedCount || 1 }),
+                    document: {
+                        userId,
+                        quizId: madeQuiz.quizId,
+                        givenAnswer: madeQuiz.givenAnswer,
+                        isCorrect: madeQuiz.isCorrect,
+                        playedCount: 1,
+                    },
                 },
             };
         }
@@ -83,7 +98,7 @@ const createUserQuizIntoDB = (payload) => __awaiter(void 0, void 0, void 0, func
     if (bulkOps.length > 0) {
         yield userQuiz_model_1.UserQuizModel.bulkWrite(bulkOps, { ordered: false });
     }
-    return { user, quizzesAdded: validPayload.length };
+    return { quizzesAdded: validPayload.length };
 });
 const getUserQuizByQuery = (query, userId) => __awaiter(void 0, void 0, void 0, function* () {
     if (!userId) {
