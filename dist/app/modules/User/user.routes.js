@@ -30,7 +30,8 @@ router.delete("/:userId", (0, auth_1.default)("Admin", "Student"), user_controll
 // get all users
 router.get("/", (0, auth_1.default)("Admin"), user_controllers_1.userControllers.getAllUsers);
 //
-router.get("/get/logs", user_controllers_1.userControllers.getUsersLogs);
+// SEC-05: logs hold IPs/phones/request bodies → Admin only
+router.get("/get/logs", (0, auth_1.default)("Admin"), user_controllers_1.userControllers.getUsersLogs);
 // delete all users login
 router.patch("/device/deleteDevices", (0, auth_1.default)("Admin"), user_controllers_1.userControllers.deleteAllUsersLogin);
 // Get User Logs
