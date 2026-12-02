@@ -1,4 +1,5 @@
 import express from "express";
+import auth from "../../../middlewares/auth";
 import catchAsync from "../../utils/catchAsync";
 import { SystemInfoModel } from "./system.model";
 import AppError from "../../error/AppError";
@@ -18,6 +19,7 @@ const router = express.Router();
 
 router.post(
   "/create",
+  auth("Admin"),
   validateRequest(systemValidations.createSystem),
   catchAsync(async (req, res) => {
     const exitsSystem = await SystemInfoModel.findOne({
@@ -41,6 +43,7 @@ router.post(
 
 router.patch(
   "/:systemId/update",
+  auth("Admin"),
   validateRequest(systemValidations.updateSystem),
   catchAsync(async (req, res) => {
     const exitsSystem = await SystemInfoModel.findById(req.params.systemId);
@@ -66,6 +69,7 @@ router.patch(
 
 router.delete(
   "/:systemId",
+  auth("Admin"),
   catchAsync(async (req, res) => {
     const exitsSystem = await SystemInfoModel.findById(req.params.systemId);
     // if system already exits

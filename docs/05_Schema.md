@@ -140,7 +140,7 @@ Media URLs (imageUrl/url/authorAudio/logo_url) → S3 objects behind CloudFront
 | Any user | — | — | list, read, update, delete, logout-all |
 | User logs | **read** (SEC-05) | read | read |
 | Course times | — | read **any user's** (SEC-06) | create, read, delete |
-| Arguments/Topics/Quizzes/Images/Blogs/PDFs/UniContent/System | read **+ write** (SEC-01) | same | same |
+| Arguments/Topics/Quizzes/Images/Blogs/PDFs/UniContent/System | read | read | read + write (SEC-01 fixed 2026-12-02) |
 | Simulation / random quizzes | read | read | read |
 | Quiz progress | create for **any userId** (SEC-06) | read own list & practice; stats of any user | same |
 | Media presign | — | — | create |

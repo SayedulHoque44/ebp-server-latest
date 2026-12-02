@@ -86,17 +86,17 @@ Envelope and errors: 03_UI_Spec.md. Auth legend: **P** public · **S/A** Student
 | users | GET `/users/get/logs` ⚠SEC-05 | P |
 | courseTimes | POST `/courseTimes` · DELETE `/courseTimes/:courseId` | A |
 | courseTimes | GET `/courseTimes/:userId` (no ownership check ⚠SEC-06) | S/A |
-| arguments | POST `/` · GET `/` · GET `/:argId` · PATCH `/:argId` · DELETE `/:argId` · GET `/app/query` | P ⚠SEC-01 (writes) |
-| argTopics | POST `/` · GET `/` · POST `/get-by-argIds` · GET/PATCH/DELETE `/:argTopicId` · PATCH/DELETE `/:argTopicId/theoryImages` · GET `/app/query` | P ⚠SEC-01 |
-| Quizzes | POST `/` · GET `/` · GET/PATCH/DELETE `/:topicQuizId` · POST `/random/by-topics-ids` · GET `/random/thirty-quizzes` · GET `/app/query` | P ⚠SEC-01 |
-| quizImages | POST `/` · GET `/` · GET/PATCH/DELETE `/:QuizImageId` · GET `/image-meta/:QuizImageId` · GET `/app/query` | P ⚠SEC-01 |
-| blogs | POST `/` · GET `/` · GET/PATCH/DELETE `/:blogId` (no validation) | P ⚠SEC-01 |
-| QNAPdf | POST `/` · GET `/` · DELETE `/:pdfId` | P ⚠SEC-01 |
-| UniContent | POST `/` · GET `/` · GET `/contentType` · PATCH/DELETE `/:id` · POST/GET `/SubContent` · PATCH/DELETE `/SubContent/:id` | P ⚠SEC-01 |
-| system | POST `/create` · PATCH `/:systemId/update` · DELETE/GET `/:systemId` · GET `/` · GET `/status` (unreachable) | P ⚠SEC-01 |
-| words | POST `/translate/create` | P |
+| arguments | POST `/` · GET `/` · GET `/:argId` · PATCH `/:argId` · DELETE `/:argId` · GET `/app/query` | GET P · writes A |
+| argTopics | POST `/` · GET `/` · POST `/get-by-argIds` · GET/PATCH/DELETE `/:argTopicId` · PATCH/DELETE `/:argTopicId/theoryImages` · GET `/app/query` | GET + POST `get-by-argIds` P · writes A |
+| Quizzes | POST `/` · GET `/` · GET/PATCH/DELETE `/:topicQuizId` · POST `/random/by-topics-ids` · GET `/random/thirty-quizzes` · GET `/app/query` | GET + POST `random/by-topics-ids` P · writes A |
+| quizImages | POST `/` · GET `/` · GET/PATCH/DELETE `/:QuizImageId` · GET `/image-meta/:QuizImageId` · GET `/app/query` | GET P · writes A |
+| blogs | POST `/` · GET `/` · GET/PATCH/DELETE `/:blogId` (no validation) | GET P · writes A |
+| QNAPdf | POST `/` · GET `/` · DELETE `/:pdfId` | GET P · writes A |
+| UniContent | POST `/` · GET `/` · GET `/contentType` · PATCH/DELETE `/:id` · POST/GET `/SubContent` · PATCH/DELETE `/SubContent/:id` | GET P · writes A |
+| system | POST `/create` · PATCH `/:systemId/update` · DELETE/GET `/:systemId` · GET `/` · GET `/status` (unreachable) | GET P · writes A |
+| words | POST `/translate/create` (spends RapidAPI quota; owner chose to leave public 2026-12-02) | P |
 | media | POST `/uplode-small-file` · POST `/upload/multipart/start` · POST `/uplode-BigFile/complete` | A |
-| userQuizzes | POST `/create` (userId from body ⚠SEC-06) | P |
+| userQuizzes | POST `/create` (userId from JWT; fixed SEC-20, 2026-12-02) | S/A |
 | userQuizzes | GET `/` · GET `/random-played-quizzes` · GET `/singlet-user-quiz-statistics/:userId` ⚠SEC-06 | S/A |
 
 Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live. Do not rename them.
@@ -129,19 +129,22 @@ Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live
 **Current gaps (verified in code 2026-11-12, dynamically tested 2026-11-13; full details and PoCs in `docs/security/2026-11-13_security_audit.md`; fixes tracked in 06_Plan.md Phase 4)**
 | ID | Severity | Gap |
 |---|---|---|
+| SEC-20 | ✅ Fixed 2026-12-02 (not yet deployed) | Unauthenticated `POST /userQuizzes/create` returns the full user document (phone, plaintext `pin`, role, devices) of any `userId` in the body → account takeover (2026-12-02) |
+| SEC-21 | High | Registering the phone of a soft-deleted user takes over that record (keeps `role`, `status`, course times) and the response returns the **old** document incl. old `pin` (2026-12-02) |
+| SEC-22 | Low | `.gitignore` does not ignore `.env`; CORS allows `localhost` origins in production; process keeps running after `uncaughtException` (2026-12-02) |
 | SEC-13 | Critical | Unauthenticated arbitrary S3 object deletion: create/update `catch` blocks delete the URL from the request body, and `getObjectKeyFromUrl` maps non-CDN strings to any key |
 | SEC-14 | High | Paid content (theory, quizzes with answers, UniContent, `/app/query`) readable without login. Owner to confirm intent |
-| SEC-15 | High | `npm audit`: 34 advisories (3 critical, 5 high), incl. mongoose, express/body-parser, jws |
+| SEC-15 | High | `npm audit`: 34 advisories (21 critical, 5 high as of 2026-12-02; was 3 critical on 2026-11-13), incl. mongoose, express/body-parser/qs, jws |
 | SEC-16 | Medium | Global 20-registrations/24h cap lets anyone block all sign-ups |
 | SEC-17 | Medium | Unescaped `searchTerm` regex (ReDoS), unbounded `limit`, unpaginated `/app/query` |
 | SEC-18 | Medium | Device limit bypass: `deviceInfo` is a client-chosen string |
 | SEC-19 | Low | Public diagnostics `/api/status`, `/test` |
-| SEC-01 | Critical | Content write routes have no auth (arguments, argTopics, Quizzes, quizImages, blogs, QNAPdf, UniContent/SubContent, system). Anyone can modify/delete content and trigger S3 deletes |
+| SEC-01 | ✅ Fixed 2026-12-02 (not yet deployed; `words/translate` left public by owner) | Content write routes have no auth (arguments, argTopics, Quizzes, quizImages, blogs, QNAPdf, UniContent/SubContent, system). Anyone can modify/delete content and trigger S3 deletes |
 | SEC-02 | Critical | `PATCH /users/:userId` has no body whitelist. A student can set own `role`, `paymentStatus`, `status`, `isDeleted` |
 | SEC-03 | Medium (repo is private) | `.env` tracked in git (2 commits); RapidAPI key hard-coded in source |
 | SEC-04 | High | PIN stored and compared in plaintext, and returned in `/getMe`, login, `GET /users`, `GET /users/:id` |
 | SEC-05 | High | `GET /users/get/logs` is public |
-| SEC-06 | High | IDOR: `GET /courseTimes/:userId`, `GET /userQuizzes/singlet-user-quiz-statistics/:userId`, unauthenticated `POST /userQuizzes/create` with body `userId` |
+| SEC-06 | High | IDOR: `GET /courseTimes/:userId`, `GET /userQuizzes/singlet-user-quiz-statistics/:userId` (`POST /userQuizzes/create` fixed 2026-12-02; client-trusted `isCorrect` remains, 4.N24) |
 | SEC-07 | Medium | `QueryBuilder.filter()` passes raw query keys to `find()` (operator injection, filtering on private fields) |
 | SEC-08 | Medium | Error handler returns the raw `err` object in production |
 | SEC-09 | Medium | JWT not re-validated against DB (blocked/deleted users keep access to non-getMe routes until expiry) |

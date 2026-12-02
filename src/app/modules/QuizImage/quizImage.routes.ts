@@ -1,4 +1,5 @@
 import express from "express";
+import auth from "../../../middlewares/auth";
 import validateRequest from "../../../middlewares/validateRequest";
 import { QuizImageControllers } from "./quizImage.controllers";
 import { QuizImagesValidation } from "./quizImage.validation";
@@ -9,6 +10,7 @@ const router = express.Router();
 // create
 router.post(
   "/",
+  auth("Admin"),
   validateRequest(QuizImagesValidation.createQuizImageSchema),
   QuizImageControllers.createQuizImage,
 );
@@ -24,11 +26,12 @@ router.get(
 // update
 router.patch(
   "/:QuizImageId",
+  auth("Admin"),
   validateRequest(QuizImagesValidation.updateQuizImageSchema),
   QuizImageControllers.updateQuizImage,
 );
 // delete
-router.delete("/:QuizImageId", QuizImageControllers.deleteQuizImage);
+router.delete("/:QuizImageId", auth("Admin"), QuizImageControllers.deleteQuizImage);
 
 // --------------- App
 router.get("/app/query", QuizImageControllers.getQuizImagesQueryFromDbinApp);

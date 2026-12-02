@@ -69,7 +69,7 @@ Note: removing a device does NOT invalidate the JWT on other auth routes; only g
 ## 6. Quiz flows
 - **Simulation** `GET /Quizzes/random/thirty-quizzes`: load non-deleted arguments in natural order (no sort). Need ≥25, else 400. Take 2 random quizzes from the arguments at index 4, 11, 12, 16, 21 and 1 from each other argument, then populate ArgTopic (+ theory images) and image, then Fisher-Yates shuffle. Any argument without enough quizzes → 400.
 - **By topics** `POST /Quizzes/random/by-topics-ids {topicsIds[]}` → `$sample` 30 non-deleted quizzes.
-- **Submit progress** `POST /userQuizzes/create [ {quizId,userId,givenAnswer,isCorrect} ]` (no auth): user must exist, unknown quizIds are dropped, then bulk upsert by (userId, quizId), `playedCount += 1`. `isCorrect` is trusted from the client.
+- **Submit progress** `POST /userQuizzes/create [ {quizId,givenAnswer,isCorrect,userId?} ]` (auth Student/Admin): `userId` comes from the JWT (a body `userId` is accepted but ignored); only `quizId/givenAnswer/isCorrect` are saved; user must exist, invalid/unknown quizIds are dropped, then bulk upsert by (userId, quizId), `playedCount += 1`. Response `data = { quizzesAdded }` (the user document is no longer returned). `isCorrect` is still trusted from the client (4.N24).
 - **Wrong-answer practice** `GET /userQuizzes/random-played-quizzes` → sample 30 wrong answers for `req.user.userId` → populate → shuffle.
 - **Stats** `GET /userQuizzes/singlet-user-quiz-statistics/:userId` → totals (total, correct, incorrect, played, remaining).
 

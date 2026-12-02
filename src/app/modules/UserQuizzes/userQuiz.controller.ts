@@ -3,8 +3,11 @@ import sendResponse from "../../utils/sendResponse";
 import { userQuizService } from "./userQuiz.service";
 
 // create user quiz
-const createUserQuiz = catchAsync(async (req, res) => {
-  const createdUserQuiz = await userQuizService.createUserQuizIntoDB(req.body);
+const createUserQuiz = catchAsync(async (req: any, res) => {
+  const createdUserQuiz = await userQuizService.createUserQuizIntoDB(
+    req.body,
+    req.user.userId,
+  );
   sendResponse(res, {
     statusCode: 201,
     success: true,

@@ -1,4 +1,5 @@
 import express from "express";
+import auth from "../../../middlewares/auth";
 import validateRequest from "../../../middlewares/validateRequest";
 import { TopicQuizControllers } from "./topicQuizzes.controller";
 import { argumentsValidation } from "./topicQuizzes.validation";
@@ -9,6 +10,7 @@ const router = express.Router();
 // create
 router.post(
   "/",
+  auth("Admin"),
   validateRequest(argumentsValidation.createArgumentSchema),
   TopicQuizControllers.createTopicQuiz,
 );
@@ -19,6 +21,7 @@ router.get("/:topicQuizId", TopicQuizControllers.getSingleTopicQuizById);
 // update
 router.patch(
   "/:topicQuizId",
+  auth("Admin"),
   validateRequest(argumentsValidation.updateArgumentSchema),
   TopicQuizControllers.updateTopicQuiz,
 );
@@ -33,7 +36,7 @@ router.get(
   TopicQuizControllers.getRandomThirtyQuizzes,
 );
 // delete
-router.delete("/:topicQuizId", TopicQuizControllers.deleteTopicQuiz);
+router.delete("/:topicQuizId", auth("Admin"), TopicQuizControllers.deleteTopicQuiz);
 // --------------- App
 router.get("/app/query", TopicQuizControllers.getQuizzesQueryFromDbinApp);
 // export route

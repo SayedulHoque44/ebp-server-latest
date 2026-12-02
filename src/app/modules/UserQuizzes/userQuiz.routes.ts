@@ -8,6 +8,7 @@ const router = express.Router();
 
 router.post(
   "/create",
+  auth("Admin", "Student"),
   validateRequest(userQuizValidationSchema.createUserQuiz),
   userQuizControllers.createUserQuiz,
 );

@@ -1,4 +1,5 @@
 import express from "express";
+import auth from "../../../middlewares/auth";
 
 import validateRequest from "../../../middlewares/validateRequest";
 import { UniContentValidation } from "./UniContent.validation";
@@ -12,6 +13,7 @@ const router = express.Router();
 // create UniContent
 router.post(
   "/",
+  auth("Admin"),
   validateRequest(UniContentValidation.createUniContent),
   UniContentControllers.createUniContent,
 );
@@ -19,21 +21,30 @@ router.post(
 router.get("/", UniContentControllers.getAllUniContentByQuery);
 router.get("/contentType", UniContentControllers.getAllUniContentByQuery);
 // delete UniContent
-router.delete("/:id", UniContentControllers.deleteUniContent);
-router.patch("/:id", UniContentControllers.updateContent);
+router.delete("/:id", auth("Admin"), UniContentControllers.deleteUniContent);
+router.patch("/:id", auth("Admin"), UniContentControllers.updateContent);
 
 // ----------------------------- SubContent --------------------------
 // create SubContent
 router.post(
   "/SubContent",
+  auth("Admin"),
   validateRequest(SubContentValidationSchemas.createSubContent),
   SubContentControllers.createSubContent,
 );
 // get all SubContent
 router.get("/SubContent", SubContentControllers.getAllSubContentByQuery);
 // delete SubContent
-router.delete("/SubContent/:id", SubContentControllers.deleteSubContent);
+router.delete(
+  "/SubContent/:id",
+  auth("Admin"),
+  SubContentControllers.deleteSubContent,
+);
 
-router.patch("/SubContent/:id", SubContentControllers.updateSubContent);
+router.patch(
+  "/SubContent/:id",
+  auth("Admin"),
+  SubContentControllers.updateSubContent,
+);
 
 export const UniContentRoutes = router;

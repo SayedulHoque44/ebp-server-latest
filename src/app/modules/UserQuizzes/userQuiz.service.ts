@@ -7,16 +7,28 @@ import { UserQuizModel } from "./userQuiz.model";
 import { userModel } from "../User/user.model";
 import QueryBuilder from "../../../builder/QueryBuilder";
 
-const createUserQuizIntoDB = async (payload: TUserQuiz[]) => {
+// SEC-20: userId comes from the verified JWT (never from the body), and the
+// user document is never returned (it contains the PIN).
+const createUserQuizIntoDB = async (
+  rawPayload: Partial<TUserQuiz>[],
+  userId: string,
+) => {
   // Early validation: check if payload is empty
-  if (!payload || payload.length === 0) {
+  if (!Array.isArray(rawPayload) || rawPayload.length === 0) {
     throw new AppError(httpStatus.BAD_REQUEST, "Payload cannot be empty!");
   }
 
-  const userId = payload[0].userId;
+  // Whitelist fields; any body `userId` is ignored (kept accepted for old clients)
+  const payload = rawPayload
+    .filter(quiz => quiz?.quizId && Types.ObjectId.isValid(String(quiz.quizId)))
+    .map(quiz => ({
+      quizId: String(quiz.quizId),
+      givenAnswer: quiz.givenAnswer,
+      isCorrect: quiz.isCorrect,
+    }));
 
-  // Step 1: Check user exists (single query)
-  const user = await userModel.findById(userId).lean();
+  // Step 1: Check user exists (single query, _id only)
+  const user = await userModel.findById(userId).select("_id").lean();
   if (!user) {
     throw new AppError(httpStatus.NOT_FOUND, "User Not Found!");
   }
@@ -39,7 +51,7 @@ const createUserQuizIntoDB = async (payload: TUserQuiz[]) => {
   );
 
   if (validPayload.length === 0) {
-    return { user, quizzesAdded: 0 };
+    return { quizzesAdded: 0 };
   }
 
   // Step 3: Batch check all existing user quizzes at once (single query)
@@ -79,8 +91,11 @@ const createUserQuizIntoDB = async (payload: TUserQuiz[]) => {
       return {
         insertOne: {
           document: {
-            ...madeQuiz,
-            playedCount: madeQuiz.playedCount || 1,
+            userId,
+            quizId: madeQuiz.quizId,
+            givenAnswer: madeQuiz.givenAnswer,
+            isCorrect: madeQuiz.isCorrect,
+            playedCount: 1,
           },
         },
       };
@@ -92,7 +107,7 @@ const createUserQuizIntoDB = async (payload: TUserQuiz[]) => {
     await UserQuizModel.bulkWrite(bulkOps, { ordered: false });
   }
 
-  return { user, quizzesAdded: validPayload.length };
+  return { quizzesAdded: validPayload.length };
 };
 
 const getUserQuizByQuery = async (

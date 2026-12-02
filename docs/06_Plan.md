@@ -43,8 +43,8 @@
 - [ ] 4.N2 Fix lint crash: in `.eslintrc.json` turn off core `no-unused-vars` and enable `@typescript-eslint/no-unused-vars`; record the baseline warning count
 - [ ] 4.N3 Add a minimal test harness (choose the lib → update 04_TRD.md first) using an **in-memory/local DB only**, plus smoke tests for login, getMe, simulation (dep: 4.N2)
 - [ ] 4.N4 SEC-02: whitelist `PATCH /users/:userId`. Students may change only `name/city/email/propileImageUrl`; admin fields need Admin. Use a strict zod schema (dep: 👤4.O2)
-- [ ] 4.N5 SEC-01: add `auth("Admin")` to all content/system write routes (dep: 👤4.O2 confirms the admin panel sends `Authorization` on these calls)
-- [ ] 4.N6 SEC-05/06: auth on `/users/get/logs` (Admin); ownership checks on `GET /courseTimes/:userId` and stats; `POST /userQuizzes/create` → auth + userId from token (dep: 👤4.O2)
+- [x] 4.N5 SEC-01: added `auth("Admin")` to all content/system write routes (arguments, argTopics incl. theoryImages, Quizzes, quizImages, blogs, QNAPdf, UniContent/SubContent, system create/update/delete). Web client checked: all callers are admin-only UI and send `Authorization`. `words/translate/create` left public by owner. Deploy pending 👤4.O7
+- [ ] 4.N6 SEC-05/06: auth on `/users/get/logs` (Admin); ownership checks on `GET /courseTimes/:userId` and stats (dep: 👤4.O2). (`POST /userQuizzes/create` part done in 4.N29)
 - [ ] 4.N7 SEC-03: move the RapidAPI key to env (`RAPIDAPI_KEY`), update config, 04_TRD.md §7 and `.env.example` (dep: 4.N1, 👤4.O1)
 - [ ] 4.N8 SEC-04: stop returning `pin` in every user response (select `-pin`), backward-compatible
 - [ ] 4.N9 SEC-08: return `err` and `stack` only in development
@@ -67,6 +67,9 @@
 - [ ] 4.N26 SEC-14: server-side entitlement on premium content routes (dep: 👤4.O8)
 - [ ] 4.N27 SEC-18: server-issued device ID bound to the JWT (dep: 👤4.O8)
 - [ ] 4.N28 SEC-16: replace the global registration cap with per-IP/device limits (dep: 👤4.O8)
+- [x] 4.N29 SEC-20: `POST /userQuizzes/create` now requires `auth("Admin","Student")`, takes `userId` from the JWT, whitelists saved fields and returns only `{ quizzesAdded }` (owner confirmed web + app send `Authorization`; web client doesn't read the response). Deploy pending 👤4.O7
+- [ ] 4.N30 SEC-21: on re-register of a soft-deleted phone, reset `role`/`status`/`paymentStatus`/`deviceLogin`/course times (or refuse and require admin restore), and never return the pre-update document
+- [ ] 4.N31 SEC-22: add `.env` to `.gitignore` (with 👤4.O4); drop `localhost` CORS origins when `NODE_ENV=production`; exit after `uncaughtException`
 
 ### Launch / owner actions 👤
 - [ ] 👤 4.O1 Rotate every committed secret (Mongo password, JWT secret, AWS keys, RapidAPI key) and update the Vercel env. Note: rotating the JWT secret logs out all users
@@ -82,3 +85,7 @@
 ## Changelog
 - 2026-11-12 — Created the 6-doc context architecture plus `CLAUDE.md` and `.cursorrules` from the code at `42f79a2`. Marked Phases 1–3 as built. Logged security gaps SEC-01…SEC-12 and Phase 4 steps. No code changed.
 - 2026-11-13 — Security audit (static + sandboxed dynamic test with no DB and no real AWS, + npm audit): `docs/security/2026-11-13_security_audit.md`. Added SEC-13…19, downgraded SEC-03 (private repo), added steps 4.N21–4.N28 and 👤4.O8–4.O9. No code changed.
+- 2026-12-02 — Security re-audit at `920b2b1` (static only, no DB/network calls): `docs/security/2026-12-02_security_audit.md`. All SEC-01…19 still open. New: SEC-20 (Critical, PIN leak via `userQuizzes/create`), SEC-21 (High, soft-deleted account takeover), SEC-22 (Low). npm audit critical count rose 3 → 21. Added 4.N29–4.N31. No code changed.
+- 2026-12-02 — Fixed SEC-20 (4.N29) in `src/app/modules/UserQuizzes/` (routes, controller, service, validation). `tsc` passes. Not built or deployed; owner handles git/deploy.
+- 2026-12-02 — #2 SEC-13 (4.N21) deferred by owner until after #3; agreed plan recorded in `docs/security/FIX_TRACKER.md`.
+- 2026-12-02 — Fixed SEC-01 (4.N5): `auth("Admin")` on 25 content/system write routes in 8 `*.routes.ts` files. `tsc` passes. Not deployed.
