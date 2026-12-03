@@ -21,7 +21,8 @@ Non-API: GET "/" → text  ·  GET "/test" → text  ·  GET "/api/status" → m
 auth limiter (5 / 15 min per IP, counter shared with login)
 → zod {name, phone, city, pin:number}
 → strip spaces from phone
-→ phone exists?  ── yes & isDeleted → restore (overwrite fields, isDeleted=false) → 201
+→ only {name, phone, city, pin} are used (anything else in the body is ignored; SEC-23)
+→ phone exists?  ── yes & isDeleted → 400 "This phone number is already used. Please contact Nazmul Islam to recover your account." (admin restores via PATCH isDeleted:false; SEC-21)
                  └─ yes & active   → 400 "<phone> is already exits!"
 → count users created in the last 24h ≥ 20 → 400 "Registration limit exceeded…"   (GLOBAL cap, all users)
 → create (role Student, status Disabled, paymentStatus unPaid, group Free) → 201
@@ -83,7 +84,7 @@ Note: removing a device does NOT invalidate the JWT on other auth routes; only g
 | DELETE UniContent | Blocked if SubContent exists; else hard delete + S3 image |
 | DELETE SubContent / Blog | Hard delete + S3 `imageUrl`/`url` |
 | DELETE QNAPdf / courseTime / SystemInfo | Hard delete |
-| DELETE User | Soft delete: `isDeleted=true`, `deviceLogin=[]`, `paymentStatus=unPaid` |
+| DELETE User | Soft delete + access reset: `isDeleted=true`, `paymentStatus=unPaid`, `status=Disabled`, `role=Student` (admins demoted), `deviceLogin=[]`, `logInAttempt=0`. Course times/progress are kept. Restore (admin `PATCH isDeleted:false`) gives a plain Student; admin re-sets payment/status (status also re-syncs from course times on getMe); re-making an Admin needs a direct DB change |
 | Create/update fails (Blog, QuizImage, TopicQuiz, UniContent, SubContent) | The uploaded S3 object named in the payload is deleted (compensation) |
 | Update with new media URL (TopicQuiz audio, SubContent image/url) | The previous S3 object is deleted |
 

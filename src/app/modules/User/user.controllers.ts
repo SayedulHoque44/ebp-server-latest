@@ -9,8 +9,14 @@ import { userValidationSchema } from "./user.validation";
 
 // user register
 const userRegister = catchAsync(async (req, res) => {
-  const userData = req.body;
-  const createdUser = await userServices.registerUserIntoDB(userData);
+  // SEC-23: only these 4 fields may come from the request (no role/status/etc.)
+  const { name, phone, city, pin } = req.body;
+  const createdUser = await userServices.registerUserIntoDB({
+    name,
+    phone,
+    city,
+    pin,
+  });
   let resUser: any = createdUser;
   if (createdUser) {
     // Transform the user to include the student field and exclude paymentStatus

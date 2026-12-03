@@ -44,4 +44,4 @@ Fix order = the list order. "Client impact" says whether the fix can break a liv
 | 22 | **SEC-22 (new)** | `localhost` origins allowed by CORS in production; process keeps running after `uncaughtException`; `.env` missing from `.gitignore` | Env-based CORS list; exit on fatal errors; ignore `.env` |
 
 ## Verified OK (unchanged)
-JWT rejects `alg:none`/garbage; Admin-only routes enforce role; register/login zod schemas strip extra fields (no `role` injection at register); media presign routes are Admin-only; CORS has no `*`; deployed `dist/` route table matches `src/`.
+JWT rejects `alg:none`/garbage; Admin-only routes enforce role; ~~register/login zod schemas strip extra fields (no `role` injection at register)~~ **WRONG, corrected 2026-12-03:** `validateRequest` discards the parsed output, so register accepted `role:"Admin"` (SEC-23, now fixed); media presign routes are Admin-only; CORS has no `*`; deployed `dist/` route table matches `src/`.

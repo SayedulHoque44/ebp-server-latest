@@ -68,7 +68,9 @@
 - [ ] 4.N27 SEC-18: server-issued device ID bound to the JWT (dep: 👤4.O8)
 - [ ] 4.N28 SEC-16: replace the global registration cap with per-IP/device limits (dep: 👤4.O8)
 - [x] 4.N29 SEC-20: `POST /userQuizzes/create` now requires `auth("Admin","Student")`, takes `userId` from the JWT, whitelists saved fields and returns only `{ quizzesAdded }` (owner confirmed web + app send `Authorization`; web client doesn't read the response). Deploy pending 👤4.O7
-- [ ] 4.N30 SEC-21: on re-register of a soft-deleted phone, reset `role`/`status`/`paymentStatus`/`deviceLogin`/course times (or refuse and require admin restore), and never return the pre-update document
+- [x] 4.N30 SEC-21: re-register of a soft-deleted phone is refused (400, "contact Nazmul Islam to recover"); admin restores via the existing restore button (owner decision 2026-12-03)
+- [x] 4.N32a SEC-23: register builds the user from `name/phone/city/pin` only (was raw `req.body` → anyone could register as Admin)
+- [ ] 4.N32 SEC-23 (part 2): `validateRequest` discards zod's parsed output, so every route passes the raw `req.body` on. Audit each route that uses `validateRequest` + `req.body` for extra-field injection; then either whitelist in the controller or make `validateRequest` assign the parsed body (check each schema lists every field the clients send first)
 - [ ] 4.N31 SEC-22: add `.env` to `.gitignore` (with 👤4.O4); drop `localhost` CORS origins when `NODE_ENV=production`; exit after `uncaughtException`
 
 ### Launch / owner actions 👤
@@ -91,3 +93,5 @@
 - 2026-12-02 — Fixed SEC-01 (4.N5): `auth("Admin")` on 25 content/system write routes in 8 `*.routes.ts` files. `tsc` passes. Not deployed.
 - 2026-12-03 — Fixed SEC-02 (4.N4) in `src/app/modules/User/` (validation, controllers, service, routes comment). Schemas tested offline against 12 sample bodies; `tsc` passes. Not deployed. Noted the client-side current-PIN dependency under 4.N8.
 - 2026-12-03 — Fixed SEC-05: `GET /users/get/logs` now `auth("Admin")` (`user.routes.ts`). No client uses it. `tsc` passes. Not deployed. Still open: purge/expire old `userlogs` data (👤 decision).
+- 2026-12-03 — Found + fixed SEC-23 (Critical): self-registration as Admin via extra body fields (verified offline with the real model: `role:"Admin"` was kept). Fixed SEC-21 by refusing re-registration of deleted phones. Files: `user.controllers.ts`, `user.service.ts`. `tsc` passes; whitelist re-verified offline. Not deployed. Corrected the wrong "register strips extra fields" claim in both audit files. Added 4.N32.
+- 2026-12-03 — User delete now also resets `status=Disabled`, `role=Student`, `logInAttempt=0` (plus existing `isDeleted/unPaid/deviceLogin=[]`), owner request. `user.service.ts deleteSingleUserFromDB`. `tsc` passes. Not deployed.

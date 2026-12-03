@@ -78,7 +78,7 @@ Envelope and errors: 03_UI_Spec.md. Auth legend: **P** public · **S/A** Student
 | Module | Method + path | Auth |
 |---|---|---|
 | root | GET `/` · GET `/test` · GET `/api/status` | P |
-| users | POST `/users/register` · POST `/users/login` (auth limiter) | P |
+| users | POST `/users/register` (only `name/phone/city/pin` used; deleted phone → 400) · POST `/users/login` (auth limiter) | P |
 | users | POST `/users/getMe` · POST `/users/app/getMe` | S/A |
 | users | GET `/users/:userId` · DELETE `/users/:userId` (student: self only) | S/A |
 | users | PATCH `/users/:userId` (student: self only, strict whitelist `name/email/city/pin/propileImageUrl`; admin: strict whitelist incl. `phone/group/note/paymantNote/paymentStatus/status/isDeleted/deviceLogin`; `role` never; extra fields → 400) | S/A |
@@ -130,7 +130,8 @@ Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live
 | ID | Severity | Gap |
 |---|---|---|
 | SEC-20 | ✅ Fixed 2026-12-02 (not yet deployed) | Unauthenticated `POST /userQuizzes/create` returns the full user document (phone, plaintext `pin`, role, devices) of any `userId` in the body → account takeover (2026-12-02) |
-| SEC-21 | High | Registering the phone of a soft-deleted user takes over that record (keeps `role`, `status`, course times) and the response returns the **old** document incl. old `pin` (2026-12-02) |
+| SEC-23 | ✅ Fixed 2026-12-03 (not yet deployed) | **Critical.** `POST /users/register` saved the raw body (`validateRequest` discards zod's parsed output), so `{..., role:"Admin", paymentStatus:"paid"}` created an Admin. Now only `name/phone/city/pin` are used. Same raw-body pattern may exist on other routes (4.N32) |
+| SEC-21 | ✅ Fixed 2026-12-03 (not yet deployed) | Registering the phone of a soft-deleted user takes over that record (keeps `role`, `status`, course times) and the response returns the **old** document incl. old `pin` (2026-12-02) |
 | SEC-22 | Low | `.gitignore` does not ignore `.env`; CORS allows `localhost` origins in production; process keeps running after `uncaughtException` (2026-12-02) |
 | SEC-13 | Critical | Unauthenticated arbitrary S3 object deletion: create/update `catch` blocks delete the URL from the request body, and `getObjectKeyFromUrl` maps non-CDN strings to any key |
 | SEC-14 | High | Paid content (theory, quizzes with answers, UniContent, `/app/query`) readable without login. Owner to confirm intent |

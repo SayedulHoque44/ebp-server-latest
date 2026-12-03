@@ -12,26 +12,32 @@ import { userLogsModel, userModel } from "./user.model";
 import { checkSameDeviceFound } from "./user.utils";
 
 // register a user
-const registerUserIntoDB = async (payload: Tuser) => {
-  // remove extra space
-  const phone = payload.phone;
-  const withOutSpacePhone = phone.replace(/\s/g, "");
-  payload.phone = withOutSpacePhone;
+const registerUserIntoDB = async (
+  payload: Pick<Tuser, "name" | "phone" | "city" | "pin">,
+) => {
+  // SEC-23: build the record from whitelisted fields only. role/status/
+  // paymentStatus/group always come from the model defaults
+  // (Student / Disabled / unPaid / Free), never from the request.
+  const userData = {
+    name: payload.name,
+    phone: payload.phone.replace(/\s/g, ""), // remove extra space
+    city: payload.city,
+    pin: payload.pin,
+  };
   //
   // if there any exiting phone
   const existingUser = await userModel.findOne({
-    phone: payload.phone,
+    phone: userData.phone,
   });
 
   if (existingUser) {
     if (existingUser.isDeleted) {
-      // if user is soft deleted
-      const updateUser = await userModel.findByIdAndUpdate(existingUser._id, {
-        ...payload,
-        isDeleted: false,
-        createdAt: new Date(),
-      });
-      return updateUser;
+      // SEC-21: never revive a soft-deleted account through register (it kept
+      // role, course times and progress). An admin restores it instead.
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "This phone number is already used. Please contact Nazmul Islam to recover your account.",
+      );
     } else {
       throw new AppError(
         httpStatus.BAD_REQUEST,
@@ -58,7 +64,7 @@ const registerUserIntoDB = async (payload: Tuser) => {
     );
   }
   //
-  const user = await userModel.create(payload);
+  const user = await userModel.create(userData);
   return user;
 };
 // loginUser
@@ -452,10 +458,16 @@ const deleteSingleUserFromDB = async (id: string) => {
     throw new AppError(httpStatus.NOT_FOUND, "user not found!");
   }
   //
+  // Soft delete + reset access, so a deleted account keeps no privileges
+  // (an Admin is demoted to Student). Restore = admin sets isDeleted:false;
+  // payment/status must then be set again.
   const deleteUser = await userModel.findByIdAndUpdate(id, {
     isDeleted: true,
-    deviceLogin: [],
     paymentStatus: "unPaid",
+    status: "Disabled",
+    role: "Student",
+    deviceLogin: [],
+    logInAttempt: 0,
   });
   if (!deleteUser) {
     throw new AppError(httpStatus.NOT_FOUND, "Faild to delete user !");
