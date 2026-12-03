@@ -21,8 +21,8 @@ const userRegister = catchAsync(async (req, res) => {
   if (createdUser) {
     // Transform the user to include the student field and exclude paymentStatus
     // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
-    const { paymentStatus, paymantNote, ...userWithoutPaymentStatus } =
-      createdUser.toObject(); // Exclude paymentStatus
+    const { paymentStatus, paymantNote, pin: _pin, ...userWithoutPaymentStatus } =
+      createdUser.toObject(); // Exclude paymentStatus + pin (SEC-04)
     const transformedUser = {
       ...userWithoutPaymentStatus, // Include all other fields
       student: paymentStatus === "paid", // Determine student field based on paymentStatus
@@ -137,6 +137,22 @@ const updateSingleUserById = catchAsync(async (req, res) => {
     data: getUser,
   });
 });
+// change PIN (SEC-04)
+const changeUserPin = catchAsync(async (req, res) => {
+  const result = await userServices.changeUserPinFromDB(
+    req.params.userId,
+    (req as any).user,
+    req.body,
+  );
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: result.reLoginRequired
+      ? "PIN changed successfully. Please log in again."
+      : "PIN changed successfully.",
+    data: result,
+  });
+});
 // get all users
 const getAllUsers = catchAsync(async (req, res) => {
   const getUser = await userServices.getAllUserFromDB(req.query);
@@ -203,4 +219,5 @@ export const userControllers = {
   deleteAllUsersLogin,
   getMeForApp,
   getUsersLogs,
+  changeUserPin,
 };

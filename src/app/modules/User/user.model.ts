@@ -46,6 +46,7 @@ const userSchema = new Schema<Tuser>(
     pin: {
       type: Number,
       required: true,
+      select: false, // SEC-04: never returned unless a query asks for "+pin"
     },
     email: String,
     propileImageUrl: String,

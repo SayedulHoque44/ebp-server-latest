@@ -26,7 +26,7 @@ All schemas with `timestamps: true` have `createdAt`/`updatedAt`. All have `_id:
 | name | String | required |
 | phone | String | required, **unique index**, trim (spaces stripped in service) |
 | city | String | required |
-| pin | Number | required · **PRIVATE: plaintext today (SEC-04), never return** |
+| pin | Number | required · `select: false` · **PRIVATE: plaintext today (SEC-04 part 2)**; returned only to Admin via `GET /users/:id`; changed only via `PATCH /users/:id/pin` |
 | email, propileImageUrl | String | optional (spelling `propileImageUrl` is live) |
 | paymentStatus | String | enum, default `unPaid` · private (stripped in some responses) |
 | status | String | enum userStatus, default `Disabled` |
@@ -136,7 +136,7 @@ Media URLs (imageUrl/url/authorAudio/logo_url) → S3 objects behind CloudFront
 | Resource | Public | Student | Admin |
 |---|---|---|---|
 | Register / login | create / login | — | login (no device limit) |
-| Own user | — | read, update (`name, email, city, pin, propileImageUrl` only; SEC-02 fixed 2026-12-03), soft-delete | — |
+| Own user | — | read (no `pin`), update (`name, email, city, propileImageUrl` only), change own PIN (needs current PIN), soft-delete | read incl. others' `pin`, change any user's PIN |
 | Any user | — | — | list, read, update, delete, logout-all |
 | User logs | — | — | read |
 | Course times | — | read **any user's** (SEC-06) | create, read, delete |

@@ -37,7 +37,7 @@ function createRateLimiter({
           : `api:ip:${ipAddress}`;
         break;
       default:
-        identifier = `global:${ipAddress}`;
+        identifier = `${type}:${ipAddress}`; // "global" → global:<ip> (unchanged)
     }
 
     const { allowed, remaining, reset, timeLeft }: RateLimitResult =
@@ -173,7 +173,7 @@ const CheckRateLimit = async (
 };
 
 // Rate limit configurations
-type RateLimiterType = "global" | "auth" | "api";
+type RateLimiterType = "global" | "auth" | "api" | "pin";
 
 export const ConfigLimiter: Record<
   RateLimiterType,
@@ -188,6 +188,12 @@ export const ConfigLimiter: Record<
     windowMs: 15 * 60 * 1000, // 15 minutes
     maxRequests: 5,
     type: "auth",
+  }),
+  // own-PIN changes (currentPin guessing): 5 per 15 min per IP
+  pin: createRateLimiter({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    maxRequests: 5,
+    type: "pin",
   }),
   api: createRateLimiter({
     windowMs: 15 * 60 * 1000, // 15 minutes

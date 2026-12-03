@@ -45,7 +45,7 @@ const studentUpdatableFields = {
   name: z.string().trim().min(1).max(50).optional(),
   email: z.union([z.literal(""), z.string().trim().email()]).optional(),
   city: z.string().trim().min(1).max(50).optional(),
-  pin: z.number().int().min(1000).max(999999).optional(), // 4–6 digits
+  // `pin` is NOT here: PIN changes only via PATCH /users/:userId/pin (SEC-04)
   propileImageUrl: z.string().trim().max(500).optional(),
 };
 
@@ -78,6 +78,29 @@ const adminUpdateUserBody = z
   })
   .strict();
 
+// ---------- PATCH /users/:userId/pin (SEC-04) ----------
+// PIN rule (same as the web client): 4–6 digits, no leading 0,
+// no digit repeated 4+ times in a row (e.g. 1111, 22222).
+const pinRule = z
+  .number()
+  .int()
+  .refine(value => /^[1-9]\d{3,5}$/.test(String(value)), {
+    message: "PIN must be 4-6 digits",
+  })
+  .refine(value => !/(\d)\1{3,}/.test(String(value)), {
+    message: "Weak PIN not allowed",
+  });
+
+const changePinSchema = z.object({
+  body: z
+    .object({
+      // required when changing your own PIN (checked in the service)
+      currentPin: z.number().int().optional(),
+      newPin: pinRule,
+    })
+    .strict(),
+});
+
 //
 export const userValidationSchema = {
   registerUser,
@@ -85,4 +108,5 @@ export const userValidationSchema = {
   meSchema,
   studentUpdateUserBody,
   adminUpdateUserBody,
+  changePinSchema,
 };

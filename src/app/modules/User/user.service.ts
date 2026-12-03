@@ -78,10 +78,12 @@ const loginUser = async (payload: TLoginuser) => {
   const withOutSpacePhone = phone.replace(/\s/g, "");
   payload.phone = withOutSpacePhone;
   //
-  const user = await userModel.findOne({
-    phone: payload.phone,
-    isDeleted: false,
-  });
+  const user = await userModel
+    .findOne({
+      phone: payload.phone,
+      isDeleted: false,
+    })
+    .select("+pin"); // pin is select:false; needed only for the comparison
   // check user exits
   if (!user) {
     throw new AppError(
@@ -290,7 +292,12 @@ const getMeFromDBForApp = async (deviceInfo: string, phone: string) => {
 
 // get single user by id from db
 const getSingleUserFromDB = async (id: string, phone: string, role: string) => {
-  const user = await userModel.findById(id).lean();
+  // SEC-04: pin only for Admin callers (admin profile view); never for students
+  const userQuery = userModel.findById(id);
+  if (role === "Admin") {
+    userQuery.select("+pin");
+  }
+  const user = await userQuery.lean();
 
   if (!user) {
     throw new AppError(httpStatus.UNAUTHORIZED, "user not found!");
@@ -416,6 +423,49 @@ const updateSingleUserFromDB = async (
     throw new AppError(httpStatus.BAD_REQUEST, error);
   }
 };
+// change PIN (SEC-04): own PIN needs currentPin; Admin may set anyone's PIN.
+// Always clears the target's deviceLogin, so every session of that user must
+// log in again with the new PIN (getMe rejects unknown devices).
+const changeUserPinFromDB = async (
+  targetUserId: string,
+  decodedData: JwtPayload,
+  payload: { currentPin?: number; newPin: number },
+) => {
+  const isSelf = String(targetUserId) === String(decodedData.userId);
+  if (!isSelf && decodedData.role !== "Admin") {
+    throw new AppError(httpStatus.UNAUTHORIZED, "you are not authorised");
+  }
+
+  const user = await userModel
+    .findOne({ _id: targetUserId, isDeleted: false })
+    .select("+pin");
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, "user not found!");
+  }
+
+  if (isSelf) {
+    if (payload.currentPin === undefined) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Current PIN is required");
+    }
+    if (payload.currentPin !== user.pin) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Current PIN is incorrect");
+    }
+  }
+  if (payload.newPin === user.pin) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "New PIN must be different from the current PIN",
+    );
+  }
+
+  await userModel.findByIdAndUpdate(user._id, {
+    pin: payload.newPin,
+    deviceLogin: [],
+  });
+
+  return { reLoginRequired: isSelf };
+};
+
 // get single user by id from db
 const getAllUserFromDB = async (query: Record<string, unknown>) => {
   const users = new QueryBuilder(userModel.find(), query)
@@ -537,4 +587,5 @@ export const userServices = {
   deleteAllUsersLoginFromDB,
   getMeFromDBForApp,
   getUsersLogsFromDB,
+  changeUserPinFromDB,
 };

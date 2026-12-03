@@ -81,7 +81,8 @@ Envelope and errors: 03_UI_Spec.md. Auth legend: **P** public · **S/A** Student
 | users | POST `/users/register` (only `name/phone/city/pin` used; deleted phone → 400) · POST `/users/login` (auth limiter) | P |
 | users | POST `/users/getMe` · POST `/users/app/getMe` | S/A |
 | users | GET `/users/:userId` · DELETE `/users/:userId` (student: self only) | S/A |
-| users | PATCH `/users/:userId` (student: self only, strict whitelist `name/email/city/pin/propileImageUrl`; admin: strict whitelist incl. `phone/group/note/paymantNote/paymentStatus/status/isDeleted/deviceLogin`; `role` never; extra fields → 400) | S/A |
+| users | PATCH `/users/:userId` (student: self only, strict whitelist `name/email/city/propileImageUrl` (no `pin`); admin: strict whitelist incl. `phone/group/note/paymantNote/paymentStatus/status/isDeleted/deviceLogin`; `role` never; extra fields → 400) | S/A |
+| users | PATCH `/users/:userId/pin` `{currentPin?, newPin}`: own PIN (any role) needs `currentPin` + `pin` limiter 5/15 min/IP; Admin may set any user's PIN without it. Clears the target's `deviceLogin` (all sessions must re-login); response `{reLoginRequired}` = true for own change | S/A |
 | users | GET `/users` · PATCH `/users/device/deleteDevices` | A |
 | users | GET `/users/get/logs` | A |
 | courseTimes | POST `/courseTimes` · DELETE `/courseTimes/:courseId` | A |
@@ -143,7 +144,7 @@ Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live
 | SEC-01 | ✅ Fixed 2026-12-02 (not yet deployed; `words/translate` left public by owner) | Content write routes have no auth (arguments, argTopics, Quizzes, quizImages, blogs, QNAPdf, UniContent/SubContent, system). Anyone can modify/delete content and trigger S3 deletes |
 | SEC-02 | ✅ Fixed 2026-12-03 (not yet deployed) | `PATCH /users/:userId` has no body whitelist. A student can set own `role`, `paymentStatus`, `status`, `isDeleted` |
 | SEC-03 | Medium (repo is private) | `.env` tracked in git (2 commits); RapidAPI key hard-coded in source |
-| SEC-04 | High | PIN stored and compared in plaintext, and returned in `/getMe`, login, `GET /users`, `GET /users/:id` |
+| SEC-04 | Part 1 ✅ 2026-12-03 (not yet deployed): `pin` is `select:false`; returned only by `GET /users/:id` to Admin callers. Part 2 open: hashing (4.N16) | PIN stored and compared in plaintext, and returned in `/getMe`, login, `GET /users`, `GET /users/:id` |
 | SEC-05 | ✅ Fixed 2026-12-03 (not yet deployed) | `GET /users/get/logs` is public |
 | SEC-06 | High | IDOR: `GET /courseTimes/:userId`, `GET /userQuizzes/singlet-user-quiz-statistics/:userId` (`POST /userQuizzes/create` fixed 2026-12-02; client-trusted `isCorrect` remains, 4.N24) |
 | SEC-07 | Medium | `QueryBuilder.filter()` passes raw query keys to `find()` (operator injection, filtering on private fields) |

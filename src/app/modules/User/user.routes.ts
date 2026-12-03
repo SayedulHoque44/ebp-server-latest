@@ -48,6 +48,22 @@ router.patch(
   // body validated in the controller by role (student/admin strict schemas, SEC-02)
   userControllers.updateSingleUserById,
 );
+// change PIN (SEC-04): own PIN needs currentPin; Admin may set anyone's PIN.
+// Rate limit only own-PIN changes (currentPin guessing); admin resets of other
+// users are not limited.
+router.patch(
+  "/:userId/pin",
+  auth("Student", "Admin"),
+  (req, res, next) => {
+    const isSelf = req.params.userId === String((req as any).user?.userId);
+    if (isSelf) {
+      return ConfigLimiter.pin(req, res, next);
+    }
+    return next();
+  },
+  validateRequest(userValidationSchema.changePinSchema),
+  userControllers.changeUserPin,
+);
 //delete single user by id
 router.delete(
   "/:userId",

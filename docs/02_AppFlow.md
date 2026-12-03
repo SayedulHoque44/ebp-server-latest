@@ -52,7 +52,9 @@ auth(Admin|Student) → zod {deviceInfo}
 → Admin → return
 → Passed → refresh course times → return
 → Student → refresh course-time statuses → target = any ONGOING ? "Active" : "Disabled" → update if different → return
-/getMe returns the full user document (incl. pin, paymentStatus). /app/getMe strips paymentStatus/paymantNote and adds `student`.
+/getMe returns the user document without `pin` (SEC-04, `select:false`), incl. paymentStatus. /app/getMe strips paymentStatus/paymantNote and adds `student`.
+
+**Change PIN — `PATCH /users/:userId/pin {currentPin?, newPin}`** (auth S/A): self → `pin` limiter 5/15 min/IP → zod (`newPin` 4–6 digits, no leading 0, no 4+ repeats; strict) → not self and not Admin → 401 → user not found/deleted → 404 → self: `currentPin` missing → 400, wrong → 400 "Current PIN is incorrect" → `newPin` = current → 400 → set `pin`, `deviceLogin=[]` → 200 `{reLoginRequired: isSelf}`. Every session of that user then fails getMe (401) and must log in with the new PIN.
 ```
 Session gate state machine (as enforced by clients via getMe):
 ```
