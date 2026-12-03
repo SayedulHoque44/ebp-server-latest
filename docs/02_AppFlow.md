@@ -14,7 +14,7 @@ request
 Non-API: GET "/" → text  ·  GET "/test" → text  ·  GET "/api/status" → memory + rate-limit record count
 ```
 - `validateRequest` checks `{ body }` only. It does **not** strip unknown keys or replace `req.body`.
-- `auth(...roles)`: reads the raw `Authorization` header (**no `Bearer` prefix**), runs `jwt.verify`, checks the role, then sets `req.user = { userId, phone, role }`. It does not look up the DB.
+- `auth(...roles)`: reads the raw `Authorization` header (**no `Bearer` prefix**), runs `jwt.verify` (fail → 401), then loads the user by `userId` (SEC-09): missing/`isDeleted` → 401 "user not found!", `status: Block` → 401 "You Have Been Blocked!". Checks the **DB role** (not the token role), then sets `req.user = { userId, phone, role(DB) }`. A DB error is a 500, not a 401.
 
 ## 2. Register — `POST /users/register`
 ```

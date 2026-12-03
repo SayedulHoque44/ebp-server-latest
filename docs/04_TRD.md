@@ -148,7 +148,7 @@ Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live
 | SEC-06 | High | IDOR: `GET /courseTimes/:userId`, `GET /userQuizzes/singlet-user-quiz-statistics/:userId` (`POST /userQuizzes/create` fixed 2026-12-02; client-trusted `isCorrect` remains, 4.N24) |
 | SEC-07 | Medium | `QueryBuilder.filter()` passes raw query keys to `find()` (operator injection, filtering on private fields) |
 | SEC-08 | Medium | Error handler returns the raw `err` object in production |
-| SEC-09 | Medium | JWT not re-validated against DB (blocked/deleted users keep access to non-getMe routes until expiry) |
+| SEC-09 | ✅ Part A fixed 2026-12-03 (not yet deployed) | `auth()` now loads the user on every request (`role status isDeleted`, by `_id`): deleted/missing → 401 "user not found!", `Block` → 401 "You Have Been Blocked!", **role from the DB** (demoted Admin loses access at once). Still open (part B, 4.N35): tokens are not tied to a device, so removing a device / PIN change / "log out all devices" still only takes effect via getMe |
 | SEC-10 | Medium | Login reveals whether a phone exists; brute-force bounded only by 5 req/15 min per IP; PIN length unconstrained |
 | SEC-11 | Low | No helmet/security headers; upload `folderName`/`fileType` unvalidated; size is client-declared |
 | SEC-12 | Low | `ConfigLimiter.api` unused and keyed on `req.user.id` (undefined); limiters fail open; key = raw `x-forwarded-for` |

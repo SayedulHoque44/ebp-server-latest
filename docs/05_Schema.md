@@ -130,7 +130,7 @@ Media URLs (imageUrl/url/authorAudio/logo_url) → S3 objects behind CloudFront
 2. Token: JWT HS256 signed with `JWT_ACCESS_SECRCT`, payload `{userId, phone, role}`, `expiresIn = JWT_ACCESS_EXPIRES_IN`. No refresh token.
 3. Storage: client-side (out of this repo). Sent as a raw `Authorization` header.
 4. Per request: `auth(roles)` verifies the signature, expiry and role only. `getMe` additionally checks that the user exists, is not deleted or blocked, and that the device is registered.
-5. Revocation: remove the device (PATCH user `deviceLogin[].isDeleted=true`), `PATCH /users/device/deleteDevices` (all users), soft delete, or `Block`. All of these take effect via getMe only (SEC-09). Rotating the JWT secret invalidates all tokens.
+5. Revocation: remove the device (PATCH user `deviceLogin[].isDeleted=true`), `PATCH /users/device/deleteDevices` (all users), soft delete, or `Block`. Soft delete and `Block` (and role changes) take effect on every request via `auth()` (SEC-09 part A, 2026-12-03); device removal still takes effect via getMe only (part B, 06_Plan 4.N35). Rotating the JWT secret invalidates all tokens.
 
 ## Authorization matrix (current behaviour)
 | Resource | Public | Student | Admin |
