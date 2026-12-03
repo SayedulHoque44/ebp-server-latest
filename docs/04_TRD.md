@@ -2,20 +2,19 @@
 
 **Rule:** the stack is locked. Adding, removing or upgrading a dependency, or changing the runtime or deploy target, requires updating this file first (and a step in 06_Plan.md).
 
-## 1. Locked stack (installed versions, verified 2026-11-12)
+## 1. Locked stack (installed versions, verified 2026-11-12; security updates 2026-12-03, SEC-15)
 | Layer | Package | Version |
 |---|---|---|
 | Runtime | Node.js | local v22.17.1 · Vercel runtime: [TBD by owner — check Vercel project settings] |
 | Language | typescript | 5.3.3 (target es2016, module commonjs, `strict: true`, `src/` → `dist/`) |
-| HTTP | express | 4.18.2 |
+| HTTP | express | 4.22.3 |
 | CORS | cors | 2.8.5 |
-| DB/ODM | mongoose | 8.0.3 (MongoDB replica set required: transactions) |
-| Validation | zod | 3.22.4 |
-| Auth | jsonwebtoken | 9.0.2 |
+| DB/ODM | mongoose | 8.24.12 (MongoDB replica set required: transactions) |
+| Validation | zod | 3.25.76 (v3 API; the zod 4 upgrade is 06_Plan 4.N33) |
+| Auth | jsonwebtoken | 9.0.2 (jws 3.2.3) |
 | Config | dotenv | 16.3.1 |
 | Status codes | http-status | 1.7.3 |
-| Storage | @aws-sdk/client-s3, @aws-sdk/s3-request-presigner | 3.810.0 |
-| Cron (unused) | node-cron | 3.0.3 |
+| Storage | @aws-sdk/client-s3, @aws-sdk/s3-request-presigner | 3.1184.0 |
 | Dev | ts-node-dev 2.0.0 · eslint 8.56.0 · @typescript-eslint/* 6.15.0 · prettier 3.1.1 | |
 
 **Installed but unused in `src/`:** `express-fileupload`, `serverless-http`, `@vendia/serverless-express` (only the stale `dist/handler.js` uses them), and `https` (an npm stub; code uses the Node builtin).
@@ -136,7 +135,7 @@ Path spellings (`uplode`, `singlet`, `Quizzes`, `QNAPdf`, `UniContent`) are live
 | SEC-22 | Low | `.gitignore` does not ignore `.env`; CORS allows `localhost` origins in production; process keeps running after `uncaughtException` (2026-12-02) |
 | SEC-13 | Critical | Unauthenticated arbitrary S3 object deletion: create/update `catch` blocks delete the URL from the request body, and `getObjectKeyFromUrl` maps non-CDN strings to any key |
 | SEC-14 | High | Paid content (theory, quizzes with answers, UniContent, `/app/query`) readable without login. Owner to confirm intent |
-| SEC-15 | High | `npm audit`: 34 advisories (21 critical, 5 high as of 2026-12-02; was 3 critical on 2026-11-13), incl. mongoose, express/body-parser/qs, jws |
+| SEC-15 | ✅ Mostly fixed 2026-12-03 (not yet deployed) | `npm audit fix` (no `--force`, same majors): express 4.22.3, mongoose 8.24.12, AWS SDK 3.1184.0, jws 3.2.3, zod 3.25.76; unused `node-cron` removed. 44 → 1 advisory. Left: zod <4.6.6 (memory exhaustion on huge arrays; limited by the 100 kB `express.json()` limit) → 4.N33 |
 | SEC-16 | Medium | Global 20-registrations/24h cap lets anyone block all sign-ups |
 | SEC-17 | Medium | Unescaped `searchTerm` regex (ReDoS), unbounded `limit`, unpaginated `/app/query` |
 | SEC-18 | Medium | Device limit bypass: `deviceInfo` is a client-chosen string |

@@ -75,7 +75,7 @@ app.get("/test", async (req: Request, res: Response) => {
 });
 
 // Start the cron job
-// deleteOldUserLogs(); // This initializes the cron job
+// (cron job removed 2026-12-03, SEC-15)
 // console.log(process.cwd());
 
 // ErrorHandler
